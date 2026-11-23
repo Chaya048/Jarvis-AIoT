@@ -1,0 +1,527 @@
+[
+    {
+        "id": "tab_cucumber_main",
+        "type": "tab",
+        "label": "Cucumber Sensors Flow",
+        "disabled": false,
+        "info": "Receives MQTT sensor data from Cucumber ESP32 and visualizes on Node-RED Dashboard"
+    },
+    {
+        "id": "mqtt_broker_config",
+        "type": "mqtt-broker",
+        "name": "Mosquitto Broker",
+        "broker": "${MQTT_BROKER:-localhost}",
+        "port": "1883",
+        "clientid": "NodeRed-Dashboard-Sub",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "ui_base_config",
+        "type": "ui_base",
+        "theme": {
+            "name": "theme-dark",
+            "lightTheme": {
+                "default": "#0094CE",
+                "baseColor": "#0094CE",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+                "edited": true,
+                "reset": false
+            },
+            "darkTheme": {
+                "default": "#2D3436",
+                "baseColor": "#0984e3",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+                "edited": true,
+                "reset": false
+            },
+            "customTheme": {
+                "name": "Untitled Theme 1",
+                "default": "#4B7930",
+                "baseColor": "#4B7930",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+            },
+            "themeState": {
+                "base-color": {
+                    "default": "#2D3436",
+                    "value": "#2D3436",
+                    "edited": false
+                },
+                "page-titlebar-backgroundColor": {
+                    "value": "#0984e3",
+                    "edited": false
+                },
+                "page-backgroundColor": {
+                    "value": "#181818",
+                    "edited": false
+                },
+                "page-sidebar-backgroundColor": {
+                    "value": "#242424",
+                    "edited": false
+                },
+                "group-textColor": {
+                    "value": "#00cec9",
+                    "edited": false
+                },
+                "group-borderColor": {
+                    "value": "#333333",
+                    "edited": false
+                },
+                "group-backgroundColor": {
+                    "value": "#242424",
+                    "edited": false
+                },
+                "widget-textColor": {
+                    "value": "#eeeeee",
+                    "edited": false
+                },
+                "widget-backgroundColor": {
+                    "value": "#0984e3",
+                    "edited": false
+                },
+                "widget-borderColor": {
+                    "value": "#333333",
+                    "edited": false
+                },
+                "base-font": {
+                    "value": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+                }
+            },
+            "angularTheme": {
+                "primary": "indigo",
+                "accents": "blue",
+                "warn": "red",
+                "background": "grey",
+                "palette": "light"
+            }
+        },
+        "site": {
+            "name": "Cucumber Node-RED Dashboard",
+            "hideToolbar": "false",
+            "allowSwipe": "false",
+            "lockMenu": "false",
+            "allowTempTheme": "true",
+            "dateFormat": "DD/MM/YYYY",
+            "sizes": {
+                "sx": 48,
+                "sy": 48,
+                "gx": 6,
+                "gy": 6,
+                "cx": 6,
+                "cy": 6,
+                "px": 0,
+                "py": 0
+            }
+        }
+    },
+    {
+        "id": "ui_tab_main",
+        "type": "ui_tab",
+        "name": "Cucumber IoT Dashboard",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ui_group_temp",
+        "type": "ui_group",
+        "name": "🌡️ Temperature",
+        "tab": "ui_tab_main",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_hum",
+        "type": "ui_group",
+        "name": "💧 Humidity",
+        "tab": "ui_tab_main",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_press",
+        "type": "ui_group",
+        "name": "⏱️ Pressure",
+        "tab": "ui_tab_main",
+        "order": 3,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_info",
+        "type": "ui_group",
+        "name": "📡 Node Status",
+        "tab": "ui_tab_main",
+        "order": 4,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "42adc281abacc401",
+        "type": "mqtt-broker",
+        "name": "mosquitto",
+        "broker": "192.168.1.34",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "mqtt_in_data",
+        "type": "mqtt in",
+        "z": "tab_cucumber_main",
+        "name": "MQTT Sub /cn466/data",
+        "topic": "/cn466/data",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "42adc281abacc401",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 240,
+        "wires": [
+            [
+                "json_parse_sensor"
+            ]
+        ]
+    },
+    {
+        "id": "inject_mock_data",
+        "type": "inject",
+        "z": "tab_cucumber_main",
+        "name": "Test Simulation Data",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"node\":1,\"temp\":28.75,\"humidity\":65.20,\"pressure\":1013.25}",
+        "payloadType": "json",
+        "x": 160,
+        "y": 320,
+        "wires": [
+            [
+                "func_split_metrics"
+            ]
+        ]
+    },
+    {
+        "id": "json_parse_sensor",
+        "type": "json",
+        "z": "tab_cucumber_main",
+        "name": "Parse JSON",
+        "property": "payload",
+        "action": "obj",
+        "pretty": false,
+        "x": 350,
+        "y": 240,
+        "wires": [
+            [
+                "func_split_metrics"
+            ]
+        ]
+    },
+    {
+        "id": "func_split_metrics",
+        "type": "function",
+        "z": "tab_cucumber_main",
+        "name": "Extract Metrics",
+        "func": "var data = msg.payload;\nif (!data || typeof data !== 'object') {\n    return null;\n}\n\nvar node = data.node || 1;\nvar now = new Date();\nvar timestamp = now.toLocaleTimeString('th-TH');\n\n// 1. Temperature msg\nvar msgTemp = null;\nif (typeof data.temp === 'number') {\n    msgTemp = {\n        payload: Math.round(data.temp * 100) / 100,\n        topic: 'Node ' + node + ' Temp'\n    };\n}\n\n// 2. Humidity msg\nvar msgHum = null;\nif (typeof data.humidity === 'number') {\n    msgHum = {\n        payload: Math.round(data.humidity * 100) / 100,\n        topic: 'Node ' + node + ' Humidity'\n    };\n}\n\n// 3. Pressure msg\nvar msgPress = null;\nif (typeof data.pressure === 'number') {\n    msgPress = {\n        payload: Math.round(data.pressure * 100) / 100,\n        topic: 'Node ' + node + ' Pressure'\n    };\n}\n\n// 4. Node & Time info msg\nvar msgInfo = {\n    payload: 'Node: ' + node + ' | Updated: ' + timestamp,\n    topic: 'Status'\n};\n\n// 5. Raw JSON formatted\nvar msgRaw = {\n    payload: JSON.stringify(data, null, 2),\n    topic: 'Raw Payload'\n};\n\nreturn [msgTemp, msgHum, msgPress, msgInfo, msgRaw];",
+        "outputs": 5,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 240,
+        "wires": [
+            [
+                "gauge_temp",
+                "chart_temp"
+            ],
+            [
+                "gauge_hum",
+                "chart_hum"
+            ],
+            [
+                "gauge_press",
+                "text_press"
+            ],
+            [
+                "text_node_info"
+            ],
+            [
+                "text_raw_json"
+            ]
+        ]
+    },
+    {
+        "id": "gauge_temp",
+        "type": "ui_gauge",
+        "z": "tab_cucumber_main",
+        "name": "Temperature Gauge",
+        "group": "ui_group_temp",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Temperature",
+        "label": "°C",
+        "format": "{{value}}",
+        "min": 0,
+        "max": 50,
+        "colors": [
+            "#00B5FF",
+            "#00E396",
+            "#FF4560"
+        ],
+        "seg1": "24",
+        "seg2": "32",
+        "diff": false,
+        "className": "",
+        "x": 800,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "chart_temp",
+        "type": "ui_chart",
+        "z": "tab_cucumber_main",
+        "name": "Temperature History",
+        "group": "ui_group_temp",
+        "order": 2,
+        "width": 6,
+        "height": 5,
+        "label": "Temperature Trend (°C)",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Waiting for sensor data...",
+        "dot": false,
+        "ymin": "15",
+        "ymax": "45",
+        "removeOlder": "1",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#FF4560",
+            "#FEB019",
+            "#00E396",
+            "#008FFB",
+            "#775DD0"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 800,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "gauge_hum",
+        "type": "ui_gauge",
+        "z": "tab_cucumber_main",
+        "name": "Humidity Gauge",
+        "group": "ui_group_hum",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Humidity",
+        "label": "%",
+        "format": "{{value}}",
+        "min": 0,
+        "max": 100,
+        "colors": [
+            "#FEB019",
+            "#00E396",
+            "#008FFB"
+        ],
+        "seg1": "40",
+        "seg2": "70",
+        "diff": false,
+        "className": "",
+        "x": 790,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "chart_hum",
+        "type": "ui_chart",
+        "z": "tab_cucumber_main",
+        "name": "Humidity History",
+        "group": "ui_group_hum",
+        "order": 2,
+        "width": 6,
+        "height": 5,
+        "label": "Humidity Trend (%)",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Waiting for sensor data...",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "100",
+        "removeOlder": "1",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#008FFB",
+            "#00E396",
+            "#FEB019",
+            "#FF4560",
+            "#775DD0"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 790,
+        "y": 280,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "gauge_press",
+        "type": "ui_gauge",
+        "z": "tab_cucumber_main",
+        "name": "Pressure Gauge",
+        "group": "ui_group_press",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Pressure",
+        "label": "hPa",
+        "format": "{{value}}",
+        "min": 850,
+        "max": 1150,
+        "colors": [
+            "#00E396",
+            "#008FFB",
+            "#775DD0"
+        ],
+        "seg1": "950",
+        "seg2": "1050",
+        "diff": false,
+        "className": "",
+        "x": 790,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "text_press",
+        "type": "ui_text",
+        "z": "tab_cucumber_main",
+        "group": "ui_group_press",
+        "order": 2,
+        "width": 6,
+        "height": 2,
+        "name": "Pressure Value",
+        "label": "Latest Reading:",
+        "format": "{{msg.payload}} hPa",
+        "layout": "row-spread",
+        "className": "",
+        "x": 780,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "text_node_info",
+        "type": "ui_text",
+        "z": "tab_cucumber_main",
+        "group": "ui_group_info",
+        "order": 1,
+        "width": 6,
+        "height": 2,
+        "name": "Node Info",
+        "label": "Status:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 770,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "text_raw_json",
+        "type": "ui_text",
+        "z": "tab_cucumber_main",
+        "group": "ui_group_info",
+        "order": 2,
+        "width": 6,
+        "height": 4,
+        "name": "Raw Payload",
+        "label": "Payload JSON:",
+        "format": "<pre style='margin:0; font-size:12px;'>{{msg.payload}}</pre>",
+        "layout": "col-center",
+        "className": "",
+        "x": 780,
+        "y": 480,
+        "wires": []
+    }
+]

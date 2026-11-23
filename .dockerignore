@@ -1,0 +1,14 @@
+# compose builds from backend/<service>/, so each service has its own .dockerignore.
+# This file only matters if someone runs `docker build .` from the repo root.
+.git
+.env
+.env.*
+**/secrets.h
+/data/
+docs/
+site/
+firmware/
+notebooks/
+.venv/
+**/__pycache__/
+**/*.db

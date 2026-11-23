@@ -1,0 +1,89 @@
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - media/
+
+lang: th
+
+website:
+  title: "Jarvis AIoT"
+  description: "สอนสร้างผู้ช่วย AI สั่งงานด้วยเสียงภาษาไทย ควบคุมบอร์ด Cucumber ผ่าน Telegram"
+  site-url: "https://chaya048.github.io/Jarvis-AIoT/"
+  repo-url: "https://github.com/Chaya048/Jarvis-AIoT"
+  repo-subdir: site
+  repo-branch: main
+  repo-actions: [source, issue]
+  page-navigation: true
+  back-to-top-navigation: true
+  reader-mode: true
+  search: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: หน้าแรก
+      - href: content/00_setup.qmd
+        text: เริ่มเรียน
+      - href: playground.qmd
+        text: 🎮 Playground
+      - href: content/ai_workflow.qmd
+        text: ทำงานกับ AI
+    right:
+      - icon: github
+        href: "https://github.com/Chaya048/Jarvis-AIoT"
+        aria-label: GitHub
+  sidebar:
+    style: docked
+    search: true
+    contents:
+      - index.qmd
+      - playground.qmd
+      - section: "ส่วนที่ 1 · IoT"
+        contents:
+          - content/00_setup.qmd
+          - content/01_board.qmd
+          - content/02_backend.qmd
+      - section: "ส่วนที่ 2 · AI Agent"
+        contents:
+          - content/03_tool_calling.qmd
+          - content/04_agent_loop.qmd
+          - content/05_voice.qmd
+          - content/06_rules.qmd
+      - section: "ส่วนที่ 3 · ใช้งานจริง"
+        contents:
+          - content/07_run_demo.qmd
+          - content/08_evaluate.qmd
+          - content/09_colab.qmd
+          - content/10_safety.qmd
+      - section: "เพิ่มเติม"
+        contents:
+          - content/ai_workflow.qmd
+          - content/troubleshooting.qmd
+          - content/references.qmd
+  page-footer:
+    left: "CN466 · Jarvis AIoT · สร้างด้วย Quarto"
+    right: "เนื้อหา CC BY 4.0 · โค้ด MIT"
+
+format:
+  html:
+    theme:
+      light: [cosmo, styles/theme.scss]
+      dark: [darkly, styles/theme.scss, styles/dark.scss]
+    toc: true
+    toc-title: "ในหน้านี้"
+    number-sections: false
+    code-copy: true
+    code-overflow: wrap
+    code-line-numbers: false
+    highlight-style: github
+    mermaid:
+      theme: neutral
+    include-in-header:
+      - text: |
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    callout-appearance: default
+    crossref:
+      fig-title: "รูปที่"
+      tbl-title: "ตารางที่"

@@ -1,0 +1,84 @@
+---
+title: "บทที่ 0 · เตรียมเครื่อง"
+description: "ติดตั้งเครื่องมือทั้งหมด สร้างบอท Telegram และตั้งค่า secrets ให้ปลอดภัย"
+---
+
+::: {.callout-note appearance="simple"}
+## เป้าหมาย
+เมื่อจบบทนี้ เครื่องของคุณจะมีเครื่องมือครบ มี bot token ของตัวเองเก็บไว้ในไฟล์ `.env` ที่ **ไม่ถูก commit** และสั่ง `ollama run` ได้
+:::
+
+## 1. ติดตั้งเครื่องมือ
+
+| เครื่องมือ | ใช้ทำอะไร | ตรวจว่าติดตั้งแล้ว |
+|---|---|---|
+| [Git](https://git-scm.com/) | ดึงโค้ด | `git --version` |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | รัน MQTT broker, API และบอท | `docker compose version` |
+| [Python 3.11](https://www.python.org/) | รันบอร์ดจำลองและ CLI | `python --version` |
+| [Ollama](https://ollama.com/download) | รัน LLM บนเครื่อง | `ollama --version` |
+| [VS Code](https://code.visualstudio.com/) + [PlatformIO](https://platformio.org/install/ide?install=vscode) | แฟลช firmware ลงบอร์ด | ไอคอนมดใน VS Code |
+
+```bash
+git clone https://github.com/Chaya048/Jarvis-AIoT.git
+cd Jarvis-AIoT
+```
+
+## 2. ดาวน์โหลดโมเดล LLM
+
+เราต้องการโมเดลที่ **รองรับ tool calling** และ **เข้าใจภาษาไทย** ขนาดเล็กพอรันบนโน้ตบุ๊ก
+
+```bash
+ollama pull qwen2.5:3b      # 1.9 GB  เร็ว ใส่ GPU 4 GB ได้ทั้งตัว
+ollama pull qwen3:4b        # 2.5 GB  ฉลาดกว่า แต่ช้ากว่าเมื่อ VRAM ไม่พอ
+ollama run qwen2.5:3b "สวัสดี แนะนำตัวหน่อย"
+```
+
+::: {.callout-tip}
+## เลือกโมเดลอย่างไร
+ดูผลการวัดจริงใน [บทที่ 8](08_evaluate.qmd) ถ้าเครื่องไม่มี GPU หรือ VRAM น้อย ให้ใช้ Colab ตาม [บทที่ 9](09_colab.qmd)
+:::
+
+## 3. สร้างบอท Telegram
+
+1. เปิด Telegram ค้นหา **@BotFather** แล้วพิมพ์ `/newbot`
+2. ตั้งชื่อ (เช่น `Jarvis ห้อง 401`) และ username ที่ลงท้ายด้วย `bot`
+3. BotFather จะให้ **token** หน้าตาประมาณ `1234567890:AAH...` ซึ่งเทียบเท่า *รหัสผ่าน* ของบอท
+
+## 4. เก็บ secrets ให้ถูกที่
+
+```bash
+cp .env.example .env
+```
+
+เปิด `.env` แล้วใส่ token:
+
+```ini
+TELEGRAM_BOT_TOKEN=1234567890:AAH...
+LLM_MODEL=qwen2.5:3b
+```
+
+ฝั่ง firmware ก็ทำแบบเดียวกัน:
+
+```bash
+cp firmware/include/secrets.example.h firmware/include/secrets.h
+```
+
+แล้วใส่ชื่อ/รหัส Wi-Fi ใน `secrets.h`
+
+::: {.callout-warning}
+## อย่า commit token หรือรหัส Wi-Fi
+`.env` และ `firmware/include/secrets.h` อยู่ใน `.gitignore` แล้ว ตรวจด้วย `git status` ทุกครั้งก่อน push
+ถ้าเผลอ push ไปแล้ว **การลบไฟล์ไม่พอ** เพราะยังอยู่ในประวัติ git ให้ไปที่ @BotFather → `/revoke` เพื่อออก token ใหม่ทันที
+:::
+
+## ลองดู
+
+- [ ] `ollama list` เห็นโมเดลที่ดาวน์โหลด
+- [ ] `docker run --rm hello-world` ทำงาน
+- [ ] `git status` **ไม่** แสดง `.env`
+
+::: {.callout-important collapse="true"}
+## คำถามชวนคิด
+ทำไมเราไม่ใส่ token ไว้ใน `compose.yml` หรือในโค้ด Python ตรง ๆ ทั้งที่สะดวกกว่า?
+ลองนึกว่าถ้า repo เป็น public จะเกิดอะไรขึ้น และใครบ้างที่ควบคุมบอร์ดของคุณได้
+:::

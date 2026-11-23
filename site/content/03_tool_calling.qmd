@@ -1,0 +1,129 @@
+---
+title: "บทที่ 3 · LLM กับ Tool Calling"
+description: "ทำให้ AI ขอเรียกฟังก์ชันจริงแทนการแต่งตัวเลขขึ้นมาเอง"
+---
+
+::: {.callout-note appearance="simple"}
+## เป้าหมาย
+เข้าใจว่า LLM "สั่งงานฮาร์ดแวร์" ได้อย่างไร ทั้งที่จริง ๆ มันทำได้แค่ **สร้างข้อความ** และเขียน tool ของตัวเองได้ 1 ตัว
+:::
+
+## ปัญหา: LLM ไม่รู้อะไรเกี่ยวกับห้องของคุณ
+
+ถามโมเดลตรง ๆ ว่า "ห้องร้อนไหม" มันจะ **เดา** อย่างมั่นใจ เช่น "ตอนนี้ 27 องศา กำลังสบาย" ทั้งที่ไม่มีทางรู้
+อาการนี้เรียกว่า *hallucination* และอันตรายมากเมื่อเอาไปควบคุมของจริง
+
+## ทางแก้: บอกโมเดลว่ามี "เครื่องมือ" อะไรให้ใช้
+
+ใน request ที่ส่งไปหา LLM เราแนบรายการ **tools** ไปด้วย แต่ละตัวมี *ชื่อ*, *คำอธิบาย* และ *JSON Schema* ของอาร์กิวเมนต์
+โมเดลที่ฝึกมาให้รองรับ tool calling (เช่น Qwen 2.5/3, Llama 3.1+) จะตอบกลับเป็น **คำขอเรียกฟังก์ชัน** แทนการตอบเป็นข้อความ
+
+```{mermaid}
+sequenceDiagram
+  participant U as ผู้ใช้
+  participant P as โปรแกรมของเรา (Python)
+  participant L as LLM
+  participant B as บอร์ด/API
+  U->>P: "ห้องร้อนไหม"
+  P->>L: messages + tools[get_current_readings, set_led, ...]
+  L-->>P: tool_call: get_current_readings({"node": 1})
+  Note over P: ตรวจชื่อและอาร์กิวเมนต์<br/>แล้วรันฟังก์ชันจริง
+  P->>B: GET /items/1
+  B-->>P: {"temp": 31.2, "humidity": 68, ...}
+  P->>L: role=tool: {"temp_c": 31.2, "heat_index_c": 38, ...}
+  L-->>P: "ตอนนี้ 31.2 องศา รู้สึกเหมือน 38 องศา ร้อนครับ"
+  P->>U: คำตอบ (+ เสียง)
+```
+
+::: {.callout-important}
+## หัวใจของบทนี้
+**LLM ไม่ได้รันอะไรเองเลย** มันแค่ *ขอ* โปรแกรมของเราเป็นคนตัดสินใจว่าจะรันไหม ตรวจอาร์กิวเมนต์ แล้วส่งผลกลับไป
+นี่คือจุดที่เราใส่ความปลอดภัยได้ทั้งหมด
+:::
+
+## Tool หนึ่งตัวประกอบด้วยสองส่วน
+
+### 1) Schema (สิ่งที่โมเดลมองเห็น)
+
+```python
+# backend/jarvis/jarvis/tools.py
+Tool("set_led",
+     "Turn the RGB LED on the board on/off or change its colour right now. "
+     "Use color='off' to turn it off. Result 'delivered' tells whether the board confirmed.",
+     {"type": "object", "properties": {
+         "color": {"type": "string", "enum": LED_COLORS},
+         "mode":  {"type": "string", "enum": ["solid", "blink"]},
+         "node":  {"type": "integer", "description": "Board/node id. Omit to use the default node."}},
+      "required": ["color"]},
+     set_led)
+```
+
+- **คำอธิบายสำคัญมาก** เพราะโมเดลใช้มันตัดสินใจว่าจะเรียก tool ไหน เราเขียนเป็นภาษาอังกฤษ (โมเดลเล็กเข้าใจดีกว่า) และใส่ตัวอย่างภาษาไทยไว้บางจุด
+- ใช้ `enum` จำกัดค่าที่เป็นไปได้ เพื่อให้โมเดลเลือกจากรายการแทนการแต่งเอง
+
+### 2) Handler (สิ่งที่รันจริง)
+
+```python
+async def set_led(ctx, color=None, mode=None, node=None) -> dict:
+    n = _node(ctx, node)                                     # แปลง/ตรวจ node
+    c = _choice("color", color, LED_COLORS)                  # สีต้องอยู่ในรายการ
+    md = _choice("mode", mode, LED_MODES, "solid")
+    res = await ctx.board.set_led(n, c, md)                  # MQTT + รอ ack
+    return {"node": n, "color": c, "mode": md,
+            "delivered": res["delivered"], "board_ack": res["ack"], "error": res["error"]}
+```
+
+แม้ schema จะบอกว่าสีต้องอยู่ใน `enum` แต่ **โมเดลไม่จำเป็นต้องเชื่อฟัง** โมเดลเล็กบางครั้งส่ง `"RED"`, `"สีแดง"` หรือ `"1"` มาเป็น node
+handler จึงต้องตรวจซ้ำเสมอ ถ้าผิดก็คืน `{"error": "..."}` ให้โมเดลเห็นและแก้เองในรอบถัดไป
+
+## Tools ทั้งหมดของ Jarvis
+
+| Tool | ทำอะไร | ผลข้างเคียง |
+|---|---|---|
+| `get_current_readings` | ค่าล่าสุด + heat index + ระดับความสบาย + ข้อมูลเก่าหรือไม่ | ไม่มี |
+| `list_nodes` | บอร์ดทุกตัว | ไม่มี |
+| `get_history_summary` | min/max/avg/แนวโน้ม ย้อนหลัง N นาที | ไม่มี |
+| `plot_history` | วาดกราฟแล้วส่งเป็นรูป | ไม่มี |
+| `set_led` | เปลี่ยนสี/ปิดไฟ แล้วรอบอร์ดยืนยัน | **สั่งฮาร์ดแวร์** |
+| `ping_board` | เช็กว่าบอร์ดออนไลน์ | ไม่มี |
+| `create_rule` / `list_rules` / `delete_rule` | จัดการกฎอัตโนมัติ | **เปลี่ยนพฤติกรรมระบบ** |
+
+## ดูของจริงในแชท
+
+พิมพ์ `/trace on` ใน Telegram แล้วถามอะไรก็ได้ Jarvis จะแสดงทุก tool call:
+
+```text
+🧠 สิ่งที่ AI ทำ
+1. 🔧 get_current_readings(node=1)
+   ↳ {"node": 1, "temp_c": 31.2, "humidity_pct": 68.0, "heat_index_c": 38.0,
+      "comfort": "เตือนภัย (ร้อนมาก)", "age_seconds": 2, "stale": false}
+⏱ 6.8 s · LLM calls: 2
+```
+
+หรือลองจาก terminal โดยไม่ต้องใช้ Telegram:
+
+```bash
+cd backend/jarvis
+python -m jarvis.cli "ห้องร้อนไหม"
+```
+
+## ลองดู
+
+1. ถามว่า "ตอนนี้กี่องศา" แล้วดู trace ว่าโมเดลส่ง `node` มาไหม
+2. ถาม "เปิดไฟสีรุ้ง" ซึ่งไม่มีใน enum แล้วสังเกตว่า handler ตอบ error อะไร และโมเดลตอบผู้ใช้ว่าอย่างไร
+
+## ท้าทายตัวเอง
+
+::: {.callout-tip}
+## เพิ่ม tool ใหม่: `get_comfort_advice`
+เขียน tool ที่รับ `node` แล้วคืนคำแนะนำ เช่น "ควรเปิดพัดลม" ตามค่า heat index โดยใช้ **กฎที่คุณเขียนเอง** ไม่ใช่ให้ LLM คิด
+จากนั้นเพิ่มเข้า `TOOLS` แล้วถาม "ควรเปิดแอร์ไหม" ดูว่าโมเดลเลือก tool ของคุณหรือเปล่า
+
+คำใบ้: ถ้าโมเดลไม่เลือก ให้ปรับ *description* ก่อนแก้อย่างอื่น
+:::
+
+::: {.callout-important collapse="true"}
+## คำถามชวนคิด
+ทำไม `get_current_readings` ถึงคืน `heat_index_c` ที่ *คำนวณด้วย Python* แทนที่จะให้ LLM คำนวณเองจากอุณหภูมิและความชื้น?
+(ลองให้โมเดล 3B คำนวณสูตร Rothfusz ดู)
+:::

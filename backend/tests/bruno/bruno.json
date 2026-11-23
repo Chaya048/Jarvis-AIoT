@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "CN466 IoT Service API Tests",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

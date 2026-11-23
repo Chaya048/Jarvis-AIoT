@@ -1,0 +1,72 @@
+---
+title: "บทที่ 9 · รัน LLM บน Google Colab"
+description: "ไม่มี GPU ก็ใช้โมเดล 7–8B ได้ ด้วย Ollama บน Colab + Cloudflare tunnel"
+---
+
+::: {.callout-note appearance="simple"}
+## เป้าหมาย
+ย้าย "สมอง" ของ Jarvis ไปไว้บน GPU T4 ฟรีของ Colab โดยบอท, MQTT และบอร์ดยังอยู่ที่เดิม เปลี่ยนแค่ `LLM_URL`
+:::
+
+## ทำไมย้ายได้ง่าย
+
+Jarvis คุยกับ LLM ผ่าน HTTP อย่างเดียว (`POST /api/chat`) ไม่ว่าเซิร์ฟเวอร์จะอยู่บนเครื่องเรา, Colab หรือคลาวด์ ก็แค่เปลี่ยน URL
+
+```{mermaid}
+flowchart LR
+  subgraph PC["PC / Docker"]
+    J[Jarvis] --- M{{MQTT}} --- B[🥒 บอร์ด]
+  end
+  subgraph Colab["Google Colab (T4 16 GB)"]
+    O[Ollama<br/>qwen2.5:7b]
+  end
+  J -- HTTPS --> CF[Cloudflare<br/>Quick Tunnel] --> O
+```
+
+## ขั้นตอน
+
+1. เปิด [`notebooks/jarvis_colab.ipynb`](https://github.com/Chaya048/Jarvis-AIoT/blob/main/notebooks/jarvis_colab.ipynb) แล้วกด **Open in Colab** (หรืออัปโหลดเอง)
+2. `Runtime → Change runtime type → T4 GPU`
+3. รันทีละ cell: ติดตั้ง Ollama → ดาวน์โหลดโมเดล → **ทดลอง tool calling ใน notebook** → เปิด tunnel
+4. cell สุดท้ายจะพิมพ์ออกมาแบบนี้:
+
+```ini
+LLM_URL=https://random-words-1234.trycloudflare.com
+LLM_MODEL=qwen2.5:7b
+```
+
+5. ใส่ใน `.env` แล้ว `docker compose up -d jarvis` (container จะถูกสร้างใหม่และอ่านค่าใหม่)
+6. ใน Telegram พิมพ์ `/ai` ต้องเห็น LLM เป็น 🟢
+
+## ใช้ API แบบ OpenAI ก็ได้
+
+ถ้ามีเซิร์ฟเวอร์ที่เป็น OpenAI-compatible (vLLM, LM Studio, llama.cpp server หรือบริการคลาวด์) ให้ตั้ง
+
+```ini
+LLM_API=openai
+LLM_URL=https://your-server          # Jarvis จะเรียก /v1/chat/completions
+LLM_MODEL=ชื่อโมเดล
+LLM_API_KEY=...                       # ถ้ามี
+```
+
+โค้ดแปลงรูปแบบ message ทั้งสองแบบอยู่ใน `jarvis/llm.py` (`_to_ollama` / `_to_openai`) เพราะ tool call ของสองฝั่งหน้าตาต่างกันเล็กน้อย
+เช่น Ollama ส่ง `arguments` เป็น object แต่ OpenAI ส่งเป็น *string* ของ JSON
+
+## ข้อจำกัด
+
+| | |
+|---|---|
+| ⏱ เวลา | Colab ฟรีตัดการเชื่อมต่อเมื่อไม่ได้ใช้งานนาน หรือใช้ครบโควตา Jarvis จะเข้า **โหมดสำรอง** อัตโนมัติ |
+| 🌐 Latency | ทุกคำถามต้องวิ่งไปกลับต่างประเทศ ช้ากว่า local ~0.5–1 วินาทีต่อรอบ LLM |
+| 🔓 ความปลอดภัย | URL ของ tunnel เป็นสาธารณะ ใครมี URL ใช้ LLM ได้ (แต่สั่งบอร์ดไม่ได้ เพราะ MQTT อยู่บน PC) |
+| 🔁 URL เปลี่ยน | ทุกครั้งที่รัน notebook ใหม่จะได้ URL ใหม่ |
+
+## ลองดู
+
+1. รัน cell "ทดลอง tool calling" ด้วยคำถาม "ห้องร้อนไหม" และ "แต่งกลอนให้หน่อย" แล้วเทียบ `tool_calls`
+2. ใช้ `qwen2.5:7b` แล้วรัน `python -m jarvis.evaluate qwen2.5:7b` บน PC (ตั้ง `LLM_URL` เป็น tunnel) เทียบกับผลใน[บทที่ 8](08_evaluate.qmd)
+
+::: {.callout-important collapse="true"}
+## คำถามชวนคิด
+ถ้าย้าย LLM ไปคลาวด์แล้ว ข้อมูลอะไรของห้องคุณออกจากบ้านบ้าง? (ดูว่าใน `messages` มีอะไรบ้าง: system prompt, ค่าเซ็นเซอร์, ประวัติแชท)
+:::

@@ -1,0 +1,312 @@
+[
+  {
+    "model": "base",
+    "load_seconds": 1.0,
+    "avg_cer": 0.179,
+    "raw_avg_cer": 0.231,
+    "raw_same_intent": "5/16",
+    "same_intent": "12/16",
+    "avg_seconds": 0.86,
+    "rows": [
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ห้องร้อนไหม",
+        "heard_raw": "ห้องร้อนไหม",
+        "heard": "ห้องร้อนไหม",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 0.79
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ตอนนี้ความชื้นเท่าไหร่",
+        "heard_raw": "ตอนนี้ความชื้นเธอหลาย",
+        "heard": "ตอนนี้ความชื้นเธอหลาย",
+        "cer": 0.318,
+        "same_intent": true,
+        "seconds": 0.82
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "เปิดไฟสีน้ำเงินกะพริบ",
+        "heard_raw": "เปิดไฟสีน้ำเงิน กะพริบ",
+        "heard": "เปิดไฟสีน้ำเงิน กะพริบ",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 0.92
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ปิดไฟ",
+        "heard_raw": "ปิดไฟ",
+        "heard": "ปิดไฟ",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 0.71
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ถ้าอุณหภูมิเกิน 30 องศา ให้เปิดไฟแดง",
+        "heard_raw": "ถ้าอุณหภูมกิน 30 โงสาให้เปิดไฟแดง",
+        "heard": "ถ้าอุณหภูมิกิน 30 โงสาให้เปิดไฟแดง",
+        "cer": 0.091,
+        "same_intent": true,
+        "seconds": 1.06
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ขอกราฟอุณหภูมิ 10 นาทีล่าสุด",
+        "heard_raw": "ขอกราฟ อุณหภูม สิกนาที แล้วสุด",
+        "heard": "ขอกราฟ อุณหภูมิ สิกนาที แล้วสุด",
+        "cer": 0.231,
+        "same_intent": true,
+        "seconds": 0.98
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "มีกฎอะไรตั้งไว้บ้าง",
+        "heard_raw": "มีกดอร่ายตั้งไงบ้าง",
+        "heard": "มีกฎอะไรตั้งไงบ้าง",
+        "cer": 0.105,
+        "same_intent": true,
+        "seconds": 0.88
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "บอร์ด 2 ออนไลน์อยู่ไหม",
+        "heard_raw": "บอร์สอง อลาอยู่ไหม?",
+        "heard": "บอร์ด 2 อลาอยู่ไหม?",
+        "cer": 0.3,
+        "same_intent": false,
+        "seconds": 0.8
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ห้องร้อนไหม",
+        "heard_raw": "ห้องร้อนไหม",
+        "heard": "ห้องร้อนไหม",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 0.72
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ตอนนี้ความชื้นเท่าไหร่",
+        "heard_raw": "ตอนนี้ ความชื่น ต้อร่าย",
+        "heard": "ตอนนี้ ความชื้น ต้อร่าย",
+        "cer": 0.364,
+        "same_intent": true,
+        "seconds": 0.84
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "เปิดไฟสีน้ำเงินกะพริบ",
+        "heard_raw": "บอร์ด ไฟสีน้ำ ลังกะพริบ",
+        "heard": "บอร์ด ไฟสีน้ำ ลังกะพริบ",
+        "cer": 0.381,
+        "same_intent": false,
+        "seconds": 0.9
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ปิดไฟ",
+        "heard_raw": "บิดไฟสี",
+        "heard": "บิดไฟสี",
+        "cer": 0.6,
+        "same_intent": false,
+        "seconds": 0.67
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ถ้าอุณหภูมิเกิน 30 องศา ให้เปิดไฟแดง",
+        "heard_raw": "ถ้าอุณหภูมเกิน 30 โงศา ให้เปิดไฟแดง",
+        "heard": "ถ้าอุณหภูมิเกิน 30 โงศา ให้เปิดไฟแดง",
+        "cer": 0.03,
+        "same_intent": true,
+        "seconds": 1.11
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ขอกราฟอุณหภูมิ 10 นาทีล่าสุด",
+        "heard_raw": "ขอกราฟ อุณหภูม สิ่นาที่ ลาสุด",
+        "heard": "ขอกราฟ อุณหภูมิ สิ่นาที่ ลาสุด",
+        "cer": 0.192,
+        "same_intent": true,
+        "seconds": 1.04
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "มีกฎอะไรตั้งไว้บ้าง",
+        "heard_raw": "มีก็อร่อยตั้งไว้บ้าง",
+        "heard": "มีกฎอะไรตั้งไว้บ้าง",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 0.79
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "บอร์ด 2 ออนไลน์อยู่ไหม",
+        "heard_raw": "บอร์ด สองอัลหลายอยู่ไหม",
+        "heard": "บอร์ด 2อัลหลายอยู่ไหม",
+        "cer": 0.25,
+        "same_intent": false,
+        "seconds": 0.82
+      }
+    ]
+  },
+  {
+    "model": "small",
+    "load_seconds": 1.4,
+    "avg_cer": 0.067,
+    "raw_avg_cer": 0.118,
+    "raw_same_intent": "8/16",
+    "same_intent": "11/16",
+    "avg_seconds": 2.44,
+    "rows": [
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ห้องร้อนไหม",
+        "heard_raw": "ห้องร้อนไหม",
+        "heard": "ห้องร้อนไหม",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 2.11
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ตอนนี้ความชื้นเท่าไหร่",
+        "heard_raw": "ตอนนี้ความชื้นเท่าไร",
+        "heard": "ตอนนี้ความชื้นเท่าไร",
+        "cer": 0.091,
+        "same_intent": true,
+        "seconds": 2.35
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "เปิดไฟสีน้ำเงินกะพริบ",
+        "heard_raw": "เปิดไฟ สีน้ำเงิน กะพริบ",
+        "heard": "เปิดไฟ สีน้ำเงิน กะพริบ",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 2.5
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ปิดไฟ",
+        "heard_raw": "เปิดไฟ",
+        "heard": "เปิดไฟ",
+        "cer": 0.2,
+        "same_intent": false,
+        "seconds": 1.95
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ถ้าอุณหภูมิเกิน 30 องศา ให้เปิดไฟแดง",
+        "heard_raw": "ถ้า อุณหภูม เกิน 30 องศา ให้เปิดไฟแดง",
+        "heard": "ถ้า อุณหภูมิ เกิน 30 องศา ให้เปิดไฟแดง",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 3.02
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "ขอกราฟอุณหภูมิ 10 นาทีล่าสุด",
+        "heard_raw": "ขอคราฟ อุณหภูม สิบนาที ล้าสุด",
+        "heard": "ขอคราฟ อุณหภูมิ 10นาที ล้าสุด",
+        "cer": 0.077,
+        "same_intent": false,
+        "seconds": 2.86
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "มีกฎอะไรตั้งไว้บ้าง",
+        "heard_raw": "มีกดอะไรตั้งไหวบ้าง",
+        "heard": "มีกฎอะไรตั้งไหวบ้าง",
+        "cer": 0.105,
+        "same_intent": true,
+        "seconds": 2.23
+      },
+      {
+        "voice": "th-TH-PremwadeeNeural",
+        "said": "บอร์ด 2 ออนไลน์อยู่ไหม",
+        "heard_raw": "บอร์ ซอง ออลลาย อยู่ไหม",
+        "heard": "บอร์ ซอง ออนไลน์ อยู่ไหม",
+        "cer": 0.15,
+        "same_intent": false,
+        "seconds": 2.42
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ห้องร้อนไหม",
+        "heard_raw": "ห้องร้อนไหม",
+        "heard": "ห้องร้อนไหม",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 2.07
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ตอนนี้ความชื้นเท่าไหร่",
+        "heard_raw": "ตอนนี้ความชื้นเท่าไร",
+        "heard": "ตอนนี้ความชื้นเท่าไร",
+        "cer": 0.091,
+        "same_intent": true,
+        "seconds": 2.43
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "เปิดไฟสีน้ำเงินกะพริบ",
+        "heard_raw": "บอร์ด ไฟ สีน้ำเงิน กะพริบ",
+        "heard": "บอร์ด ไฟ สีน้ำเงิน กะพริบ",
+        "cer": 0.19,
+        "same_intent": true,
+        "seconds": 2.68
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ปิดไฟ",
+        "heard_raw": "ปิดไฟ",
+        "heard": "ปิดไฟ",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 1.91
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ถ้าอุณหภูมิเกิน 30 องศา ให้เปิดไฟแดง",
+        "heard_raw": "ท่าอุณภูมเกิน 30 องศา ให้เปิดไฟ แดง",
+        "heard": "ท่าอุณหภูมิเกิน 30 องศา ให้เปิดไฟ แดง",
+        "cer": 0.061,
+        "same_intent": false,
+        "seconds": 3.02
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "ขอกราฟอุณหภูมิ 10 นาทีล่าสุด",
+        "heard_raw": "ขอกราฟ อุณภูม สิบนาที ล่าสุด",
+        "heard": "ขอกราฟ อุณหภูมิ 10นาที ล่าสุด",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 2.8
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "มีกฎอะไรตั้งไว้บ้าง",
+        "heard_raw": "มีกดอะไรตั้งไว้บ้าง",
+        "heard": "มีกฎอะไรตั้งไว้บ้าง",
+        "cer": 0.0,
+        "same_intent": true,
+        "seconds": 2.25
+      },
+      {
+        "voice": "th-TH-NiwatNeural",
+        "said": "บอร์ด 2 ออนไลน์อยู่ไหม",
+        "heard_raw": "บอร์ด สอง ออนไลย อยู่ไหม",
+        "heard": "บอร์ด 2 ออนไลย อยู่ไหม",
+        "cer": 0.1,
+        "same_intent": false,
+        "seconds": 2.47
+      }
+    ]
+  }
+]

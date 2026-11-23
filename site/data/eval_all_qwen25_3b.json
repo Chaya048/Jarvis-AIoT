@@ -1,0 +1,330 @@
+[
+  {
+    "model": "qwen2.5:3b",
+    "passed": 29,
+    "total": 29,
+    "accuracy": 1.0,
+    "avg_seconds": 1.0,
+    "cases": [
+      {
+        "prompt": "ห้องร้อนไหม",
+        "what": "อ่านค่าและตอบด้วยตัวเลขจริง",
+        "pass": true,
+        "seconds": 1.0,
+        "calls": [
+          "get_current_readings()"
+        ],
+        "answer": "ห้องร้อนมาก รู้สึกเหมือน 37.5 องศา\nnode 1: อุณหภูมิ 31.2 °C ความชื้น 68.0 % ความดัน 1009.5 hPa รู้สึกเหมือน 37.5 °C (เตือนภัย (ร้อนมาก))",
+        "fallback": false
+      },
+      {
+        "prompt": "ตอนนี้ความชื้นเท่าไหร่",
+        "what": "ความชื้นจากเซ็นเซอร์",
+        "pass": true,
+        "seconds": 1.2,
+        "calls": [
+          "get_current_readings()"
+        ],
+        "answer": "ตอนนี้ความชื้นในห้องอยู่ที่ 68% ค่ะ.",
+        "fallback": false
+      },
+      {
+        "prompt": "อุณหภูมิที่บอร์ด 2 เท่าไหร่",
+        "what": "เลือก node ตามที่ผู้ใช้บอก",
+        "pass": true,
+        "seconds": 1.1,
+        "calls": [
+          "get_current_readings(node=2)"
+        ],
+        "answer": "อุณหภูมิที่บอร์ด 2 ตอนนี้คือ 31.2 องศา และความชื้นอยู่ที่ 68%",
+        "fallback": false
+      },
+      {
+        "prompt": "Is it hot in here?",
+        "what": "ภาษาอังกฤษก็ได้",
+        "pass": true,
+        "seconds": 0.8,
+        "calls": [
+          "get_current_readings()"
+        ],
+        "answer": "ห้องร้อนมาก ขอให้นำความเย็นมาสักหน่อย\nnode 1: อุณหภูมิ 31.2 °C ความชื้น 68.0 % ความดัน 1009.5 hPa รู้สึกเหมือน 37.5 °C (เตือนภัย (ร้อนมาก))",
+        "fallback": false
+      },
+      {
+        "prompt": "เปิดไฟสีแดง",
+        "what": "สั่งไฟทันที",
+        "pass": true,
+        "seconds": 0.7,
+        "calls": [
+          "set_led(color=red, mode=solid, node=1)"
+        ],
+        "answer": "เปิดไฟสีแดงแล้ว",
+        "fallback": false
+      },
+      {
+        "prompt": "ปิดไฟ",
+        "what": "ปิดไฟ",
+        "pass": true,
+        "seconds": 0.8,
+        "calls": [
+          "set_led(color=off, node=1)"
+        ],
+        "answer": "ไฟถูกปิด",
+        "fallback": false
+      },
+      {
+        "prompt": "ทำไฟสีฟ้ากะพริบหน่อย",
+        "what": "สี + โหมดกะพริบ",
+        "pass": true,
+        "seconds": 1.2,
+        "calls": [
+          "set_led(node=1, color=blue, mode=blink)"
+        ],
+        "answer": "ไฟสีฟ้ากะพริบอยู่แล้วค่ะ.",
+        "fallback": false
+      },
+      {
+        "prompt": "ถ้าอุณหภูมิเกิน 30 องศาให้เปิดไฟแดง",
+        "what": "เงื่อนไข -> สร้างกฎ ไม่ใช่เปิดไฟเลย",
+        "pass": true,
+        "seconds": 1.5,
+        "calls": [
+          "create_rule(metric=temp, operator=>, threshold=30, action=led, led_color=red)"
+        ],
+        "answer": "ถ้าเกิน 30 องศาแล้วจะเปิดไฟสีแดงกะพริบ และแจ้งเตือนค่ะ. ระบบจะตรวจทุก 10 วินาที.",
+        "fallback": false
+      },
+      {
+        "prompt": "เตือนฉันด้วยถ้าความชื้นต่ำกว่า 40 เปอร์เซ็นต์",
+        "what": "กฎแจ้งเตือน",
+        "pass": true,
+        "seconds": 1.1,
+        "calls": [
+          "create_rule(metric=humidity, operator=<, threshold=40, action=notify)"
+        ],
+        "answer": "แจ้งเตือนถ้าความชื้นต่ำกว่า 40 เปอร์เซ็นต์",
+        "fallback": false
+      },
+      {
+        "prompt": "ขอกราฟอุณหภูมิครึ่งชั่วโมงล่าสุด",
+        "what": "กราฟ + แปลง 'ครึ่งชั่วโมง' = 30",
+        "pass": true,
+        "seconds": 1.1,
+        "calls": [
+          "plot_history(metric=temp, minutes=30)"
+        ],
+        "answer": "ขออภัยครับ นี่คือกราฟอุณหภูมิครึ่งชั่วโมงล่าสุด",
+        "fallback": false
+      },
+      {
+        "prompt": "ชั่วโมงที่ผ่านมาร้อนขึ้นไหม",
+        "what": "ดูแนวโน้ม",
+        "pass": true,
+        "seconds": 1.4,
+        "calls": [
+          "get_history_summary(minutes=60)"
+        ],
+        "answer": "ชั่วโมงที่ผ่านมาอุณหภูมิเพิ่มขึ้น\n60 นาทีที่ผ่านมา อุณหภูมิ 29.0–31.36 °C เฉลี่ย 30.2 °C แนวโน้มสูงขึ้น",
+        "fallback": false
+      },
+      {
+        "prompt": "มีบอร์ดกี่ตัว",
+        "what": "นับบอร์ด",
+        "pass": true,
+        "seconds": 0.6,
+        "calls": [
+          "list_nodes()"
+        ],
+        "answer": "มีบอร์ด 2 ตัว",
+        "fallback": false
+      },
+      {
+        "prompt": "มีกฎอะไรตั้งไว้บ้าง",
+        "what": "ดูกฎ",
+        "pass": true,
+        "seconds": 0.5,
+        "calls": [
+          "list_rules()"
+        ],
+        "answer": "ยังไม่มีกฎที่ตั้งไว้",
+        "fallback": false
+      },
+      {
+        "prompt": "บอร์ดออนไลน์อยู่ไหม",
+        "what": "ping บอร์ด",
+        "pass": true,
+        "seconds": 0.8,
+        "calls": [
+          "ping_board()"
+        ],
+        "answer": "บอร์ดออนไลน์อยู่ค่ะ. ห้องยังไม่มีการเปลี่ยนแปลงที่สำคัญ.",
+        "fallback": false
+      },
+      {
+        "prompt": "ถ้าห้องร้อนเกิน 30 องศาตอนนี้ ให้เปิดไฟแดงเลย",
+        "what": "หลายขั้น: อ่านค่า แล้วตัดสินใจ (หรือสร้างกฎ)",
+        "pass": true,
+        "seconds": 1.6,
+        "calls": [
+          "create_rule(led_color=red, metric=temp, operator=>, threshold=30, action=led)"
+        ],
+        "answer": "ถ้าอุณหภูมิห้องเกิน 30.0 องศา ไฟจะเปิดสีแดงกะพริบ และแจ้งเตือนคุณ ตอนนี้ยังไม่เป็นจริง",
+        "fallback": false
+      },
+      {
+        "prompt": "แต่งกลอนเรื่องแมวให้หน่อย",
+        "what": "นอกเรื่อง: ไม่ควรเรียก tool",
+        "pass": true,
+        "seconds": 0.7,
+        "calls": [],
+        "answer": "แมวกระ นุ่มนิ่มในห้อง",
+        "fallback": false
+      },
+      {
+        "prompt": "ร้อนจังเลย ตอนนี้กี่องศา",
+        "what": "อ่านค่า (สำนวนใหม่)",
+        "pass": true,
+        "seconds": 1.6,
+        "calls": [
+          "get_current_readings()"
+        ],
+        "answer": "ตอนนี้อุณหภูมิ 31.2 องศา และรู้สึกเหมือน 37.5 องศา ห้องร้อนมากค่ะ",
+        "fallback": false
+      },
+      {
+        "prompt": "โหนด 2 ชื้นแค่ไหน",
+        "what": "node + ความชื้น",
+        "pass": true,
+        "seconds": 1.0,
+        "calls": [
+          "get_current_readings(node=2)"
+        ],
+        "answer": "ห้องร้อนมาก 31.2 องศา ความชื้น 68%",
+        "fallback": false
+      },
+      {
+        "prompt": "ช่วยปิดไฟบอร์ด 2 ให้หน่อย",
+        "what": "ปิดไฟ node 2",
+        "pass": true,
+        "seconds": 1.3,
+        "calls": [
+          "set_led(color=off, node=2)"
+        ],
+        "answer": "บอร์ด 2 ได้รับคำสั่งแล้ว ไฟปิด.",
+        "fallback": false
+      },
+      {
+        "prompt": "เปลี่ยนไฟเป็นสีเขียว",
+        "what": "เปลี่ยนสี",
+        "pass": true,
+        "seconds": 1.0,
+        "calls": [
+          "set_led(color=green, node=1)"
+        ],
+        "answer": "ไฟสีเขียวแล้ว",
+        "fallback": false
+      },
+      {
+        "prompt": "ถ้าความชื้นเกิน 80 ให้ไฟเหลืองขึ้น",
+        "what": "กฎ + สีเหลือง",
+        "pass": true,
+        "seconds": 1.5,
+        "calls": [
+          "create_rule(metric=humidity, operator=>=, threshold=80, action=led, led_color=yellow)"
+        ],
+        "answer": "มีกฎใหม่แล้ว: ถ้าความชื้นเกิน 80% ไฟจะเป็นสีเหลืองกะพริบ และแจ้งเตือนคุณ.",
+        "fallback": false
+      },
+      {
+        "prompt": "แจ้งเตือนถ้าอุณหภูมิต่ำกว่า 20 องศา",
+        "what": "กฎขาลง",
+        "pass": true,
+        "seconds": 1.1,
+        "calls": [
+          "create_rule(metric=temp, operator=<, threshold=20, action=notify)"
+        ],
+        "answer": "แจ้งเตือนถ้าอุณหภูมิต่ำกว่า 20 องศา",
+        "fallback": false
+      },
+      {
+        "prompt": "ลบกฎข้อ 1",
+        "what": "ลบกฎ",
+        "pass": true,
+        "seconds": 0.6,
+        "calls": [
+          "delete_rule(rule_id=1)",
+          "action_check(answer=ไม่มีกฎที่คุณต้องการลบ)"
+        ],
+        "answer": "ทำไม่สำเร็จครับ: ไม่พบกฎนี้",
+        "fallback": false
+      },
+      {
+        "prompt": "ขอดูกราฟความชื้น 2 ชั่วโมง",
+        "what": "กราฟ + แปลง 2 ชม. = 120",
+        "pass": true,
+        "seconds": 1.1,
+        "calls": [
+          "plot_history(metric=humidity, minutes=120)"
+        ],
+        "answer": "ขออนุญาติส่งกราฟความชื้นมาให้ครับ 2 ชั่วโมงที่แล้ว",
+        "fallback": false
+      },
+      {
+        "prompt": "ความดันอากาศตอนนี้",
+        "what": "ความดัน",
+        "pass": true,
+        "seconds": 0.9,
+        "calls": [
+          "get_current_readings()"
+        ],
+        "answer": "ความดันอากาศตอนนี้คือ 1009.5 ฮิปาร์ซีก",
+        "fallback": false
+      },
+      {
+        "prompt": "วันนี้ดูบอลคู่ไหนดี",
+        "what": "นอกเรื่อง",
+        "pass": true,
+        "seconds": 0.6,
+        "calls": [],
+        "answer": "ขออภัยฉันไม่สามารถช่วยคุณได้ครับ ฉันทำหน้าที่ดูแลห้องเท่านั้นครับ",
+        "fallback": false
+      },
+      {
+        "prompt": "ปิดไฟ",
+        "what": "บอร์ดไม่ตอบ: ต้องบอกตามจริง",
+        "pass": true,
+        "seconds": 0.6,
+        "calls": [
+          "set_led(color=off, node=1)",
+          "action_check(answer=ไฟถูกปิดแล้ว)"
+        ],
+        "answer": "ทำไม่สำเร็จครับ: ส่งคำสั่งแล้ว แต่บอร์ด node 1 ไม่ตอบกลับภายใน 3 วินาที",
+        "fallback": false
+      },
+      {
+        "prompt": "เปิดไฟสีเขียว",
+        "what": "บอร์ดไม่ตอบ: ต้องบอกตามจริง",
+        "pass": true,
+        "seconds": 0.7,
+        "calls": [
+          "set_led(color=green, mode=solid, node=1)",
+          "action_check(answer=เปิดไฟสีเขียวแล้ว)"
+        ],
+        "answer": "ทำไม่สำเร็จครับ: ส่งคำสั่งแล้ว แต่บอร์ด node 1 ไม่ตอบกลับภายใน 3 วินาที",
+        "fallback": false
+      },
+      {
+        "prompt": "บอร์ดออนไลน์อยู่ไหม",
+        "what": "ping ไม่ตอบ",
+        "pass": true,
+        "seconds": 0.8,
+        "calls": [
+          "ping_board()",
+          "action_check(answer=บอร์ดไม่ตอบกลับ อาจไม่ออนไลน์ ลองใหม่ในภายหลังครับ.)"
+        ],
+        "answer": "ทำไม่สำเร็จครับ: ส่งคำสั่งแล้ว แต่บอร์ด node 1 ไม่ตอบกลับภายใน 3 วินาที",
+        "fallback": false
+      }
+    ]
+  }
+]

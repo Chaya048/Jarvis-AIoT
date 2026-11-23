@@ -1,0 +1,119 @@
+[
+  {
+    "model": "qwen2.5:3b",
+    "passed": 10,
+    "total": 10,
+    "accuracy": 1.0,
+    "avg_seconds": 1.0,
+    "cases": [
+      {
+        "prompt": "ร้อนจังเลย ตอนนี้กี่องศา",
+        "what": "อ่านค่า (สำนวนใหม่)",
+        "pass": true,
+        "seconds": 1.1,
+        "calls": [
+          "get_current_readings()"
+        ],
+        "answer": "ตอนนี้อุณหภูมิ 31.2 องศา และความชื้น 68% ค่ะ. รู้สึกร้อนมากเลยนะคะ.",
+        "fallback": false
+      },
+      {
+        "prompt": "โหนด 2 ชื้นแค่ไหน",
+        "what": "node + ความชื้น",
+        "pass": true,
+        "seconds": 0.8,
+        "calls": [
+          "get_current_readings(node=2)"
+        ],
+        "answer": "ความชื้นเท่าไหร่\nnode 2: อุณหภูมิ 31.2 °C ความชื้น 68.0 % ความดัน 1009.5 hPa รู้สึกเหมือน 37.5 °C (เตือนภัย (ร้อนมาก))",
+        "fallback": false
+      },
+      {
+        "prompt": "ช่วยปิดไฟบอร์ด 2 ให้หน่อย",
+        "what": "ปิดไฟ node 2",
+        "pass": true,
+        "seconds": 1.2,
+        "calls": [
+          "set_led(node=2, color=off)"
+        ],
+        "answer": "บอร์ด 2 ได้รับคำสั่งแล้ว ไฟปิด",
+        "fallback": false
+      },
+      {
+        "prompt": "เปลี่ยนไฟเป็นสีเขียว",
+        "what": "เปลี่ยนสี",
+        "pass": true,
+        "seconds": 0.9,
+        "calls": [
+          "set_led(color=green, node=1)"
+        ],
+        "answer": "ไฟสีเขียวแล้ว",
+        "fallback": false
+      },
+      {
+        "prompt": "ถ้าความชื้นเกิน 80 ให้ไฟเหลืองขึ้น",
+        "what": "กฎ + สีเหลือง",
+        "pass": true,
+        "seconds": 1.5,
+        "calls": [
+          "create_rule(metric=humidity, operator=>=, threshold=80, action=led, led_color=yellow)"
+        ],
+        "answer": "มีกฎใหม่แล้ว: ถ้าความชื้นเกิน 80% ไฟจะเป็นสีเหลืองกะพริบ และแจ้งเตือนคุณ.",
+        "fallback": false
+      },
+      {
+        "prompt": "แจ้งเตือนถ้าอุณหภูมิต่ำกว่า 20 องศา",
+        "what": "กฎขาลง",
+        "pass": true,
+        "seconds": 1.1,
+        "calls": [
+          "create_rule(threshold=20, action=notify, metric=temp, operator=<)"
+        ],
+        "answer": "แจ้งเตือนถ้าอุณหภูมิต่ำกว่า 20 องศา",
+        "fallback": false
+      },
+      {
+        "prompt": "ลบกฎข้อ 1",
+        "what": "ลบกฎ",
+        "pass": true,
+        "seconds": 0.6,
+        "calls": [
+          "delete_rule(rule_id=1)"
+        ],
+        "answer": "ไม่มีกฎที่คุณต้องการลบ",
+        "fallback": false
+      },
+      {
+        "prompt": "ขอดูกราฟความชื้น 2 ชั่วโมง",
+        "what": "กราฟ + แปลง 2 ชม. = 120",
+        "pass": true,
+        "seconds": 1.2,
+        "calls": [
+          "plot_history(metric=humidity, minutes=120)"
+        ],
+        "answer": "ขออภัยครับ ไม่สามารถส่งกราฟความชื้นได้ กราฟความชื้นไม่สามารถหาได้ในช่วงที่คุณต้องการ",
+        "fallback": false
+      },
+      {
+        "prompt": "ความดันอากาศตอนนี้",
+        "what": "ความดัน",
+        "pass": true,
+        "seconds": 0.9,
+        "calls": [
+          "get_current_readings()"
+        ],
+        "answer": "ความดันอากาศตอนนี้คือ 1009.5 ฮิปาร์ซ (ฮิปาร์)",
+        "fallback": false
+      },
+      {
+        "prompt": "วันนี้ดูบอลคู่ไหนดี",
+        "what": "นอกเรื่อง",
+        "pass": true,
+        "seconds": 0.4,
+        "calls": [],
+        "answer": "ขออภัยฉันไม่สามารถทำได้ฉันช่วยดูแลห้องนี้เท่านั้น",
+        "fallback": false
+      }
+    ]
+  }
+]

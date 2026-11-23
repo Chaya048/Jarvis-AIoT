@@ -1,0 +1,71 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto_broker
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./backend/mqtt_broker/mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  mqtt_collector:
+    build:
+      context: ./backend/mqtt_collector
+      dockerfile: Dockerfile
+    container_name: mqtt_collector
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    ports:
+      - "5000:5000"
+      - "5005:5005/udp"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+      - DATABASE_PATH=/app/data/data.db
+      - DISCOVERY_PORT=5005
+
+  # Jarvis: Telegram voice AI agent (replaces the old backend/telebot service;
+  # only one program may poll a bot token at a time).
+  jarvis:
+    build:
+      context: ./backend/jarvis
+    container_name: jarvis
+    restart: unless-stopped
+    depends_on:
+      - mqtt_collector
+    env_file: .env
+    environment:
+      - REST_API_URL=http://mqtt_collector:5000
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+      - TZ=Asia/Bangkok
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Ollama running on the host
+    volumes:
+      - jarvis_models:/models
+      - jarvis_data:/data
+
+  nodered:
+    build:
+      context: ./backend/nodered
+      dockerfile: Dockerfile
+    container_name: node_red
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./backend/nodered/data:/data
+    environment:
+      - TZ=Asia/Bangkok
+      - MQTT_BROKER=mosquitto
+    profiles: ["dashboard"]   # start with: docker compose --profile dashboard up -d
+
+volumes:
+  jarvis_models:
+  jarvis_data:

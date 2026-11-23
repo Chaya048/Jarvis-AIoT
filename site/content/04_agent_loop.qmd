@@ -1,0 +1,115 @@
+---
+title: "บทที่ 4 · Agent Loop"
+description: "วนรอบ คิด → เรียก tool → ดูผล → คิดต่อ พร้อมความจำและโหมดสำรองเมื่อ AI ล่ม"
+---
+
+::: {.callout-note appearance="simple"}
+## เป้าหมาย
+เขียน loop ที่ทำให้ LLM ทำงานหลายขั้นตอนได้เอง เช่น "อ่านค่าก่อน ถ้าร้อนค่อยเปิดไฟ" และทำให้บอท **ไม่ตาย** เมื่อ LLM ใช้ไม่ได้
+:::
+
+## Agent = LLM + Tools + Loop
+
+บทที่แล้วเราเรียก tool แค่รอบเดียว แต่คำขอจริงมักมีหลายขั้น:
+
+> "ถ้าห้องร้อนเกิน 30 องศา**ตอนนี้** ให้เปิดไฟแดงเลย"
+
+โมเดลต้อง (1) อ่านค่าก่อน (2) เห็นผล (3) ตัดสินใจเปิดไฟหรือไม่ (4) สรุปให้ผู้ใช้ จึงต้องวนรอบ
+
+```{mermaid}
+flowchart TD
+  A[ข้อความผู้ใช้] --> B[ส่ง messages + tools ให้ LLM]
+  B --> C{LLM ขอเรียก tool?}
+  C -- ใช่ --> D[ตรวจอาร์กิวเมนต์ แล้วรัน tool จริง]
+  D --> E[ต่อผลลัพธ์ท้าย messages<br/>role = tool]
+  E --> F{ครบ MAX_AGENT_STEPS?}
+  F -- ยัง --> B
+  F -- ครบ --> G[รอบสุดท้าย: ไม่ส่ง tools<br/>บังคับให้ตอบเป็นคำพูด]
+  C -- ไม่ --> H[คำตอบสุดท้าย]
+  G --> H
+```
+
+## โค้ดจริง (ย่อ)
+
+```python
+# backend/jarvis/jarvis/agent.py
+for step in range(self.settings.max_agent_steps):
+    last = step == self.settings.max_agent_steps - 1
+    reply = await self.llm.chat(messages, None if last else tools)   # รอบสุดท้ายไม่ให้ tools
+    if not reply.tool_calls:
+        text = reply.content                                         # ตอบเสร็จแล้ว
+        break
+    messages.append({"role": "assistant", "tool_calls": [...]})
+    for call in reply.tool_calls:
+        result = await run_tool(ctx, call.name, call.arguments)      # ไม่มีวัน raise
+        trace.append({"name": call.name, "arguments": call.arguments, "result": result})
+        messages.append({"role": "tool", "name": call.name,
+                         "content": json.dumps(result, ensure_ascii=False)})
+```
+
+สามรายละเอียดที่มักลืม:
+
+1. **จำกัดจำนวนรอบ** (`MAX_AGENT_STEPS=5`) เพราะโมเดลเล็กบางครั้งเรียก tool เดิมซ้ำไม่จบ
+2. **`run_tool` ห้าม raise** เพราะ error ทุกชนิดต้องกลายเป็น `{"error": ...}` ให้โมเดลอ่าน ถ้า exception หลุดออกไป บอทจะเงียบไปเลย
+3. **`ensure_ascii=False`** ไม่อย่างนั้นภาษาไทยจะกลายเป็น `ห้...` ซึ่งเปลือง token และโมเดลอ่านยาก
+
+## System prompt: กติกาของ Jarvis
+
+```text
+1. Always call a tool to get real data. Never guess or invent sensor values.
+2. For conditional requests ("if/ถ้า/เมื่อ ...") call create_rule. Use set_led only for "do it now".
+3. After set_led, check "delivered". If false, tell the user the board did not confirm.
+4. If a reading has "stale": true, say the board may be offline.
+5. Reply in Thai, 1-3 short sentences, natural for text-to-speech: no markdown, no emoji.
+```
+
+ข้อ 5 สำคัญเพราะคำตอบจะถูก **อ่านออกเสียง** ตาราง, `**ตัวหนา**` และอีโมจิจะฟังดูแปลกมาก
+
+## ความจำระยะสั้น
+
+Jarvis จำบทสนทนา 4 รอบล่าสุดต่อแชท (`HISTORY_TURNS`) เพื่อให้ถามต่อได้:
+
+::: {.chat}
+<div class="msg me">ห้องร้อนไหม</div>
+<div class="msg bot">31.2 องศา ค่อนข้างร้อนครับ</div>
+<div class="msg me">แล้วบอร์ด 2 ล่ะ</div>
+<div class="msg sys">🔧 get_current_readings(node=2)</div>
+:::
+
+เราเก็บเฉพาะ *ข้อความ* ของผู้ใช้และคำตอบ ไม่เก็บผล tool เก่า เพื่อไม่ให้ context ยาวเกิน 4096 token และเพื่อไม่ให้โมเดลเอาค่าเก่ามาตอบเป็นค่าปัจจุบัน
+พิมพ์ `/reset` เพื่อล้างความจำ
+
+## โหมดสำรองเมื่อ LLM ล่ม
+
+ถ้า Ollama ปิดอยู่ หรือ tunnel ของ Colab หมดอายุ `LLMError` จะถูกจับ แล้ว Jarvis เปลี่ยนไปใช้ **keyword matcher** (`fallback.py`) ที่เรียก *tool ชุดเดียวกัน*:
+
+```python
+if re.search(r"(?<!เ)ปิด|\boff\b|ดับ", t):        # ปิดไฟ
+    return [("set_led", {**base, "color": "off"})]
+```
+
+::: {.callout-warning}
+## บั๊กจริงที่ unit test จับได้
+เวอร์ชันแรกเขียนว่า `if "ปิด" in t:` แล้วคำสั่ง "**เปิด**ไฟสีน้ำเงิน" กลายเป็น *ปิดไฟ* เพราะคำว่า "เปิด" มี "ปิด" ซ่อนอยู่ข้างใน (เ + ปิด)
+ภาษาไทยไม่มีช่องว่างระหว่างคำ การจับคำด้วย substring จึงต้องระวังเป็นพิเศษ ดูวิธีทดสอบใน [บทที่ 8](08_evaluate.qmd)
+:::
+
+::: {.callout-warning}
+## ห้ามทำซ้ำสิ่งที่ทำไปแล้ว
+อีกบั๊กที่เจอระหว่างทดสอบ: LLM เรียก `set_led` สำเร็จ แต่ timeout ตอนสรุปคำตอบ ระบบจึงไปเรียก fallback ซึ่ง **สั่งเปิดไฟซ้ำอีกรอบ**
+สำหรับไฟอาจไม่เป็นไร แต่ถ้าเป็นคำสั่ง "รดน้ำ" หรือ "เปิดประตู" จะเป็นปัญหา
+แก้โดย: ถ้ามี tool ที่รันไปแล้ว ให้สรุปจาก `trace` แทนการรันใหม่
+:::
+
+## ลองดู
+
+1. ปิด Ollama (`ollama stop <model>` หรือปิดโปรแกรม) แล้วสั่ง "เปิดไฟสีเขียว" ดูว่า trace บอกว่าเป็นโหมดสำรอง
+2. ตั้ง `MAX_AGENT_STEPS=1` แล้วถาม "ห้องร้อนไหม" ว่าเกิดอะไรขึ้น และทำไม
+
+## ท้าทายตัวเอง
+
+::: {.callout-tip}
+## ยืนยันด้วยเสียง
+Jarvis ถามยืนยันคำสั่งเสียงด้วยปุ่ม ✅/❌ อยู่แล้ว (ดู[บทที่ 5](05_voice.qmd#confirm)) ลองต่อยอดให้ผู้ใช้ **พูด** "ยืนยัน" หรือ "ยกเลิก" แทนการกดปุ่มได้
+คำใบ้: เก็บ pending action ล่าสุดของแต่ละแชทไว้ แล้วตรวจข้อความเสียงถัดไปก่อนส่งเข้า agent
+:::

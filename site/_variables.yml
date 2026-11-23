@@ -1,0 +1,4 @@
+# แก้สองบรรทัดนี้ให้ตรงกับ GitHub ของคุณก่อน deploy
+repo: https://github.com/Chaya048/Jarvis-AIoT
+site: https://chaya048.github.io/Jarvis-AIoT/
+model: qwen2.5:3b

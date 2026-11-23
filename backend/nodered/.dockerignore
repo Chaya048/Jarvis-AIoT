@@ -1,0 +1,3 @@
+# Dockerfile copies nothing; flows live in the mounted data/ volume
+data/
+flows.json

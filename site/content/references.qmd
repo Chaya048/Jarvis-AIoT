@@ -1,0 +1,36 @@
+---
+title: "แหล่งอ้างอิง"
+---
+
+## ต้นแบบของคอร์ส
+- AIoT for Beginners (ตัวอย่างจากรายวิชา CN466): <https://vsupacha.github.io/aiot-for-beginners/>
+
+## ฮาร์ดแวร์
+- Cucumber RIS (ESP32-S2) โดย Gravitech
+- ST HTS221 (อุณหภูมิ/ความชื้น), Bosch BMP280 (ความดัน), WS2812 (RGB LED)
+- PlatformIO: <https://platformio.org/>
+
+## IoT
+- MQTT 3.1.1 specification (wildcards `+` และ `#`): <https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html>
+- Eclipse Mosquitto: <https://mosquitto.org/>
+- Eclipse Paho Python: <https://eclipse.dev/paho/files/paho.mqtt.python/html/>
+- FastAPI: <https://fastapi.tiangolo.com/>
+
+## AI
+- Ollama: tool calling และ API: <https://github.com/ollama/ollama/blob/main/docs/api.md>
+- Qwen2.5 / Qwen3: <https://qwenlm.github.io/>
+- faster-whisper: <https://github.com/SYSTRAN/faster-whisper>
+- Whisper (Radford et al., 2022) *Robust Speech Recognition via Large-Scale Weak Supervision*
+- edge-tts: <https://github.com/rany2/edge-tts>
+
+## Telegram
+- python-telegram-bot: <https://docs.python-telegram-bot.org/>
+- Bot API: <https://core.telegram.org/bots/api>
+
+## ดัชนีความร้อน
+- NWS Heat Index equation (Rothfusz regression): <https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml>
+- กรมอนามัย: ระดับเฝ้าระวังดัชนีความร้อน (27–32 เฝ้าระวัง, 33–41 เตือนภัย, 42–51 อันตราย, ≥52 อันตรายมาก)
+
+## เว็บไซต์นี้
+- สร้างด้วย Quarto: <https://quarto.org/>
+- deploy ด้วย GitHub Actions → GitHub Pages

@@ -1,0 +1,224 @@
+---
+title: "Playground · ลองสั่ง Jarvis ในเบราว์เซอร์"
+description: "พิมพ์คำสั่งภาษาไทย แล้วดูว่าระบบเลือก tool อะไร ส่ง JSON อะไร และบอร์ดจำลองตอบอย่างไร"
+toc: false
+---
+
+หน้านี้จำลอง **โหมดสำรอง (keyword)** ของ Jarvis ด้วย JavaScript ล้วน ไม่มี LLM และไม่มีบอร์ดจริง
+ใช้ดู *รูปร่าง* ของ tool call และ MQTT command/ack ที่ระบบจริงใช้ ([บทที่ 3](content/03_tool_calling.qmd), [บทที่ 1](content/01_board.qmd))
+
+```{=html}
+<style>
+.pg { display:grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap:1rem; margin-top:1rem; }
+@media (max-width: 860px) { .pg { grid-template-columns: 1fr; } }
+.pg-card { border:1px solid rgba(127,127,127,.3); border-radius:12px; padding:1rem; }
+.pg-card h4 { margin:0 0 .6rem; font-size:1rem; }
+.pg-row { display:flex; gap:.5rem; }
+.pg-row input { flex:1; padding:.55rem .75rem; border-radius:10px; border:1px solid rgba(127,127,127,.45); background:transparent; color:inherit; font-size:1rem; min-width:0; }
+.pg-row button, .pg-chips button { border:1px solid #0f766e; background:#0f766e; color:#fff; border-radius:10px; padding:.5rem .9rem; cursor:pointer; font:inherit; }
+.pg-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0 0; }
+.pg-chips button { background:transparent; color:inherit; border-color:rgba(127,127,127,.45); padding:.25rem .65rem; font-size:.85rem; }
+.pg-log { max-height:430px; overflow:auto; display:flex; flex-direction:column; gap:.45rem; margin-top:.8rem; }
+.pg-msg { padding:.5rem .8rem; border-radius:12px; font-size:.92rem; line-height:1.5; }
+.pg-me { align-self:flex-end; background:#0f766e; color:#fff; }
+.pg-bot { align-self:flex-start; background:rgba(127,127,127,.13); }
+.pg-json { align-self:stretch; font-family:"JetBrains Mono",monospace; font-size:.76rem; white-space:pre-wrap; word-break:break-word;
+           background:rgba(127,127,127,.07); border:1px dashed rgba(127,127,127,.4); border-radius:10px; padding:.5rem .7rem; font-variant-ligatures:none; }
+.pg-json b { color:#0f766e; }
+.board { display:flex; align-items:center; gap:1rem; }
+.led { width:70px; height:70px; border-radius:50%; background:#222; box-shadow: inset 0 -6px 12px rgba(0,0,0,.45); transition: background .2s, box-shadow .2s; flex:none; }
+.led.blink { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { background:#222; box-shadow: inset 0 -6px 12px rgba(0,0,0,.45); } }
+.pg-sensors { width:100%; border-collapse:collapse; margin-top:.8rem; font-size:.92rem; }
+.pg-sensors td { padding:.3rem .2rem; border-bottom:1px solid rgba(127,127,127,.2); }
+.pg-sensors input[type=range] { width:100%; }
+.pg-rules { font-size:.88rem; margin:.4rem 0 0; padding-left:1.1rem; }
+.pg-alert { color:#b45309; font-weight:600; }
+</style>
+
+<div class="pg">
+  <div class="pg-card">
+    <h4>💬 แชท</h4>
+    <div class="pg-row">
+      <input id="pg-in" placeholder="พิมพ์ เช่น ห้องร้อนไหม" autocomplete="off">
+      <button id="pg-send">ส่ง</button>
+    </div>
+    <div class="pg-chips" id="pg-chips"></div>
+    <div class="pg-log" id="pg-log"></div>
+  </div>
+
+  <div class="pg-card">
+    <h4>🥒 บอร์ดจำลอง (node 1)</h4>
+    <div class="board">
+      <div class="led" id="pg-led" title="RGB LED"></div>
+      <div><div>ไฟ: <b id="pg-led-txt">off</b></div><div style="font-size:.85rem;opacity:.75">ลากแถบด้านล่างเพื่อเปลี่ยนค่าเซ็นเซอร์ แล้วดูกฎทำงาน</div></div>
+    </div>
+    <table class="pg-sensors">
+      <tr><td>🌡 อุณหภูมิ</td><td style="width:45%"><input type="range" id="s-temp" min="15" max="40" step="0.1" value="31.2"></td><td id="v-temp"></td></tr>
+      <tr><td>💧 ความชื้น</td><td><input type="range" id="s-hum" min="20" max="95" step="0.5" value="68"></td><td id="v-hum"></td></tr>
+      <tr><td>🧭 ความดัน</td><td><input type="range" id="s-press" min="990" max="1030" step="0.1" value="1009.5"></td><td id="v-press"></td></tr>
+      <tr><td>🔥 heat index</td><td colspan="2" id="v-hi"></td></tr>
+    </table>
+    <h4 style="margin-top:1rem">⚙️ กฎอัตโนมัติ</h4>
+    <ul class="pg-rules" id="pg-rules"><li style="opacity:.6">ยังไม่มีกฎ</li></ul>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLORS = [["น้ำเงิน","blue"],["ฟ้า","blue"],["แดง","red"],["เขียว","green"],["เหลือง","yellow"],["ส้ม","orange"],["ม่วง","purple"],["ขาว","white"],["ชมพู","pink"],
+                  ["red","red"],["green","green"],["blue","blue"],["yellow","yellow"],["orange","orange"],["purple","purple"],["cyan","cyan"],["white","white"],["pink","pink"]];
+  const HEX = {red:"#ef4444",green:"#22c55e",blue:"#3b82f6",yellow:"#facc15",orange:"#f97316",purple:"#a855f7",cyan:"#22d3ee",white:"#f8fafc",pink:"#f472b6"};
+  const TH = {red:"แดง",green:"เขียว",blue:"น้ำเงิน",yellow:"เหลือง",orange:"ส้ม",purple:"ม่วง",cyan:"ฟ้าอมเขียว",white:"ขาว",pink:"ชมพู"};
+  const METRICS = [["ความชื้น","humidity"],["ชื้น","humidity"],["ความดัน","pressure"],["อุณหภูมิ","temp"],["ร้อน","temp"],["หนาว","temp"],["องศา","temp"],["hot","temp"],["temp","temp"]];
+  const MLABEL = {temp:["อุณหภูมิ","°C",0.3],humidity:["ความชื้น","%",1.0],pressure:["ความดัน","hPa",0.3]};
+  const find = (t, table) => (table.find(([w]) => t.includes(w)) || [])[1];
+  const $ = id => document.getElementById(id);
+  const state = { led: "off", mode: "solid", rules: [], nextRule: 1 };
+
+  function reading() {
+    const t = +$("s-temp").value, h = +$("s-hum").value, p = +$("s-press").value;
+    let hi = t;
+    if (t >= 27) { const f = t*9/5+32, r = h;
+      const v = -42.379+2.04901523*f+10.14333127*r-0.22475541*f*r-0.00683783*f*f-0.05481717*r*r+0.00122874*f*f*r+0.00085282*f*r*r-0.00000199*f*f*r*r;
+      hi = (v-32)*5/9; }
+    hi = Math.round(hi*10)/10;
+    const comfort = hi < 27 ? "สบาย" : hi < 33 ? "เฝ้าระวัง (เริ่มร้อน)" : hi < 42 ? "เตือนภัย (ร้อนมาก)" : hi < 52 ? "อันตราย" : "อันตรายมาก";
+    return { node: 1, temp_c: t, humidity_pct: h, pressure_hpa: p, heat_index_c: hi, comfort, stale: false };
+  }
+
+  function plan(text) {
+    const t = text.toLowerCase();
+    const nm = t.match(/(?:node|โหนด|บอร์ด|board)\s*(?:ที่\s*)?#?\s*(\d+)/);
+    const base = nm ? { node: +nm[1] } : {};
+    const num = (t.replace(/(?:node|โหนด|บอร์ด|board)\s*(?:ที่\s*)?#?\s*\d+/g, "").match(/-?\d+(?:\.\d+)?/) || [])[0];
+    const color = find(t, COLORS), metric = find(t, METRICS);
+    if (/(ถ้า|if |เมื่อ|เตือน)/.test(t) && metric && num !== undefined) {
+      const op = /(ต่ำกว่า|น้อยกว่า|ไม่ถึง|below|under|<)/.test(t) ? "<" : ">";
+      const a = { ...base, metric, operator: op, threshold: +num };
+      if (color) Object.assign(a, { action: "led", led_color: color });
+      return ["create_rule", a];
+    }
+    if (/(ไฟ|led|light)/.test(t)) {
+      if (/(?<!เ)ปิด|\boff\b|ดับ/.test(t)) return ["set_led", { ...base, color: "off" }];
+      return ["set_led", { ...base, color: color || "white", mode: /(กะพริบ|กระพริบ|blink)/.test(t) ? "blink" : "solid" }];
+    }
+    if (/(ลบกฎ|delete rule)/.test(t) && num !== undefined) return ["delete_rule", { rule_id: +num }];
+    if (/(กฎ|rule)/.test(t)) return ["list_rules", {}];
+    if (metric || /(อากาศ|ห้อง|สภาพ|room|ข้อมูล)/.test(t)) return ["get_current_readings", base];
+    return null;
+  }
+
+  function log(cls, html) { const d = document.createElement("div"); d.className = "pg-msg " + cls; d.innerHTML = html; $("pg-log").appendChild(d); $("pg-log").scrollTop = 1e9; }
+  const j = o => JSON.stringify(o, null, 0).replace(/</g, "&lt;");
+
+  function boardCommand(cmd) {          // simulate firmware: apply + ack
+    log("pg-json", `📡 <b>MQTT →</b> /cn466/cmd/1 ${j(cmd)}`);
+    let ack;
+    if (cmd.action === "led" && (HEX[cmd.color] || cmd.color === "off")) {
+      state.led = cmd.color; state.mode = cmd.mode || "solid"; drawLed();
+      ack = { id: cmd.id, node: 1, ok: true, action: "led", color: state.led, mode: state.mode };
+    } else ack = { id: cmd.id, node: 1, ok: false, error: "unknown color" };
+    log("pg-json", `📡 <b>MQTT ←</b> /cn466/ack/1 ${j(ack)}`);
+    return ack;
+  }
+  const rid = () => Math.random().toString(16).slice(2, 10);
+
+  function runTool(name, a) {
+    if (name === "get_current_readings") return reading();
+    if (name === "set_led") {
+      const ack = boardCommand({ id: rid(), action: "led", color: a.color, mode: a.mode || "solid" });
+      return { node: a.node || 1, color: a.color, mode: a.mode || "solid", delivered: ack.ok, board_ack: ack, error: ack.ok ? null : ack.error };
+    }
+    if (name === "create_rule") {
+      const r = { id: state.nextRule++, metric: a.metric, op: a.operator, threshold: a.threshold, action: a.action || "notify", led_color: a.led_color || null, triggered: false };
+      state.rules.push(r); drawRules(); setTimeout(checkRules, 50);
+      return { ok: true, rule_id: r.id, description: describe(r) };
+    }
+    if (name === "list_rules") return { count: state.rules.length, rules: state.rules.map(describe) };
+    if (name === "delete_rule") { const n = state.rules.length; state.rules = state.rules.filter(r => r.id !== a.rule_id); drawRules(); return { ok: state.rules.length < n, rule_id: a.rule_id }; }
+  }
+
+  function describe(r) { const [l, u] = MLABEL[r.metric]; return `#${r.id}: ถ้า${l} ${r.op} ${r.threshold}${u} → ${r.action === "led" ? "ไฟ" + TH[r.led_color] + "กะพริบ" : "แจ้งเตือน"}`; }
+
+  function compose(name, r) {
+    if (name === "get_current_readings") return `อุณหภูมิ ${r.temp_c} °C ความชื้น ${r.humidity_pct} % ความดัน ${r.pressure_hpa} hPa รู้สึกเหมือน ${r.heat_index_c} °C (${r.comfort})`;
+    if (name === "set_led") return r.delivered ? (r.color === "off" ? "ปิดไฟแล้วครับ" : `เปิดไฟสี${TH[r.color]}${r.mode === "blink" ? "แบบกะพริบ" : ""}แล้วครับ บอร์ดยืนยันแล้ว ✅`) : `บอร์ดไม่ยืนยัน: ${r.error}`;
+    if (name === "create_rule") return `ตั้งกฎแล้วครับ ${r.description}`;
+    if (name === "list_rules") return r.count ? r.rules.join("<br>") : "ยังไม่มีกฎอัตโนมัติครับ";
+    if (name === "delete_rule") return r.ok ? `ลบกฎ #${r.rule_id} แล้วครับ` : "ไม่พบกฎนี้";
+  }
+
+  function send(text) {
+    text = text.trim(); if (!text) return;
+    log("pg-me", text.replace(/</g, "&lt;"));
+    const p = plan(text);
+    if (!p) { log("pg-bot", "โหมดนี้เข้าใจแค่คำสั่งพื้นฐาน ลองกดตัวอย่างด้านบน (ระบบจริงใช้ LLM จึงเข้าใจได้กว้างกว่านี้มาก)"); return; }
+    const [name, args] = p;
+    log("pg-json", `🧠 <b>tool_call</b> ${name}(${j(args)})`);
+    const result = runTool(name, args);
+    log("pg-json", `↳ <b>result</b> ${j(result)}`);
+    log("pg-bot", compose(name, result));
+  }
+
+  function checkRules() {
+    const r = reading(); const vals = { temp: r.temp_c, humidity: r.humidity_pct, pressure: r.pressure_hpa };
+    for (const rule of state.rules) {
+      const v = vals[rule.metric], hyst = MLABEL[rule.metric][2];
+      const cond = rule.op === ">" ? v > rule.threshold : v < rule.threshold;
+      if (!rule.triggered && cond) {
+        rule.triggered = true;
+        log("pg-bot", `<span class="pg-alert">⚠️ กฎ #${rule.id} ทำงาน: ${MLABEL[rule.metric][0]} = ${v}${MLABEL[rule.metric][1]}</span>`);
+        if (rule.action === "led") boardCommand({ id: rid(), action: "led", color: rule.led_color, mode: "blink" });
+      } else if (rule.triggered && !cond && (rule.op === ">" ? v < rule.threshold - hyst : v > rule.threshold + hyst)) {
+        rule.triggered = false;
+        log("pg-bot", `✅ กฎ #${rule.id}: กลับสู่ปกติ (${v}${MLABEL[rule.metric][1]})`);
+        if (rule.action === "led") boardCommand({ id: rid(), action: "led", color: "off" });
+      }
+    }
+    drawRules();
+  }
+
+  function drawLed() {
+    const el = $("pg-led"), on = state.led !== "off";
+    el.style.background = on ? HEX[state.led] : "#222";
+    el.style.boxShadow = on ? `0 0 28px 6px ${HEX[state.led]}, inset 0 -6px 12px rgba(0,0,0,.25)` : "";
+    el.classList.toggle("blink", on && state.mode === "blink");
+    $("pg-led-txt").textContent = on ? `${state.led} (${state.mode})` : "off";
+  }
+  function drawRules() {
+    $("pg-rules").innerHTML = state.rules.length ? state.rules.map(r => `<li>${describe(r)} ${r.triggered ? "🔴" : "⚪"}</li>`).join("") : '<li style="opacity:.6">ยังไม่มีกฎ</li>';
+  }
+  function drawSensors() {
+    const r = reading();
+    $("v-temp").textContent = r.temp_c.toFixed(1) + " °C"; $("v-hum").textContent = r.humidity_pct + " %";
+    $("v-press").textContent = r.pressure_hpa.toFixed(1) + " hPa"; $("v-hi").textContent = `${r.heat_index_c} °C · ${r.comfort}`;
+  }
+
+  ["ห้องร้อนไหม", "เปิดไฟสีน้ำเงินกะพริบ", "ปิดไฟ", "ถ้าอุณหภูมิเกิน 32 องศาให้เปิดไฟแดง", "เตือนถ้าความชื้นต่ำกว่า 40", "มีกฎอะไรบ้าง", "ลบกฎข้อ 1"]
+    .forEach(s => { const b = document.createElement("button"); b.textContent = s; b.onclick = () => send(s); $("pg-chips").appendChild(b); });
+  $("pg-send").onclick = () => { send($("pg-in").value); $("pg-in").value = ""; };
+  $("pg-in").addEventListener("keydown", e => { if (e.key === "Enter") $("pg-send").click(); });
+  ["s-temp", "s-hum", "s-press"].forEach(id => $(id).addEventListener("input", () => { drawSensors(); checkRules(); }));
+  drawSensors(); drawLed();
+  log("pg-bot", "สวัสดีครับ ผมคือ Jarvis (โหมดจำลอง) ลองพิมพ์หรือกดตัวอย่างด้านบน แล้วลากแถบอุณหภูมิเพื่อดูกฎทำงาน");
+})();
+</script>
+```
+
+::: {.callout-note}
+## ต่างจากของจริงอย่างไร
+| Playground | Jarvis จริง |
+|---|---|
+| keyword matching (JavaScript) | LLM เลือก tool เอง เข้าใจสำนวนหลากหลายกว่า ([ผลวัด](content/08_evaluate.qmd)) |
+| บอร์ดจำลองในหน้าเว็บ | MQTT ไปบอร์ด Cucumber จริง + รอ ack 3 วินาที |
+| ค่าเซ็นเซอร์จากแถบเลื่อน | REST API จาก SQLite ที่บอร์ดส่งค่าทุก 2 วินาที |
+| ไม่มีเสียง | Whisper + edge-tts |
+:::
+
+::: {.callout-tip}
+## ลองดู
+1. ตั้งกฎ "ถ้าอุณหภูมิเกิน 32 องศาให้เปิดไฟแดง" แล้วลากอุณหภูมิไป 32.1 → 31.9 → 31.6 กฎ "กลับสู่ปกติ" ตอนไหน และทำไม (คำใบ้: hysteresis 0.3 ในบทที่ 6)
+2. พิมพ์ "เปิดไฟสีรุ้ง" แล้วดูว่า planner เลือกสีอะไร เทียบกับเมื่อ LLM เจอคำนี้
+3. พิมพ์ "ร้อนจังเลย ตอนนี้กี่องศา" ซึ่ง keyword เข้าใจได้ แต่ลอง "ช่วยดูหน่อยว่าควรเปิดแอร์ไหม" ซึ่งต้องใช้ LLM
+:::

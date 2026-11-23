@@ -1,0 +1,154 @@
+---
+title: "บทที่ 1 · บอร์ด Cucumber + MQTT สองทาง"
+description: "ส่งค่าเซ็นเซอร์ขึ้น รับคำสั่งลง และตอบ ack ให้รู้ว่าบอร์ดทำจริง"
+---
+
+::: {.callout-note appearance="simple"}
+## เป้าหมาย
+ให้บอร์ดไม่ได้แค่ *ส่ง* ข้อมูล แต่ *รับคำสั่ง* เปลี่ยนสีไฟ RGB ได้ และ *ตอบกลับ* ทุกคำสั่ง เพื่อให้ AI รู้ผลจริง
+:::
+
+## บอร์ด Cucumber RIS
+
+| ชิ้นส่วน | ใช้ทำอะไร | เชื่อมต่อ |
+|---|---|---|
+| ESP32-S2 | MCU + Wi-Fi | – |
+| HTS221 | อุณหภูมิ, ความชื้น | I²C (SDA 41, SCL 40) |
+| BMP280 | ความดันอากาศ, อุณหภูมิ | I²C |
+| WS2812 RGB LED | ไฟแสดงสถานะที่ AI สั่งได้ | GPIO 18 (`RGB_LED_PIN` ใน `configs.h`) |
+
+::: {.callout-warning}
+## ตรวจขา LED ของบอร์ดคุณ
+บอร์ดต่างรุ่นอาจต่อ LED คนละขา ถ้าสั่งแล้วไฟไม่ติด ให้ดู pinout ของบอร์ดแล้วแก้ `RGB_LED_PIN` ใน `firmware/include/configs.h`
+ทดสอบได้ทันทีจาก Serial Monitor ด้วยคำสั่ง `LED:red` โดยไม่ต้องผ่าน MQTT
+:::
+
+## MQTT สามหัวข้อ
+
+```{mermaid}
+sequenceDiagram
+  participant B as 🥒 บอร์ด (node 1)
+  participant M as Mosquitto
+  participant J as Jarvis
+  loop ทุก 2 วินาที
+    B->>M: /cn466/data {"node":1,"temp":31.2,"humidity":68,"pressure":1009.5,"led":"off"}
+  end
+  J->>M: /cn466/cmd/1 {"id":"a1b2","action":"led","color":"red","mode":"blink"}
+  M->>B: (subscribe /cn466/cmd/1 และ /cn466/cmd/all)
+  B->>B: เปลี่ยนสีไฟ
+  B->>M: /cn466/ack/1 {"id":"a1b2","node":1,"ok":true,"color":"red","mode":"blink"}
+  M->>J: ack ตรงกับ id ที่ส่งไป → delivered = true
+```
+
+| Topic | ทิศทาง | ตัวอย่าง payload |
+|---|---|---|
+| `/cn466/data` | บอร์ด → server | `{"node":1,"temp":31.2,"humidity":68.0,"pressure":1009.5,"led":"red"}` |
+| `/cn466/cmd/<node>` หรือ `/cn466/cmd/all` | server → บอร์ด | `{"id":"a1b2","action":"led","color":"blue","mode":"blink","brightness":80}` |
+| `/cn466/ack/<node>` | บอร์ด → server | `{"id":"a1b2","node":1,"ok":true,"action":"led","color":"blue","mode":"blink"}` |
+
+คำสั่งที่รองรับ:
+
+- `led`: `color` = red, green, blue, yellow, orange, purple, cyan, white, pink, off หรือ `#RRGGBB`; `mode` = solid / blink
+- `ping`: ack จะมี `rssi`, `uptime_s`, สถานะไฟ และค่าเซ็นเซอร์ล่าสุด
+
+ถ้าคำสั่งผิด บอร์ดจะตอบ `{"ok": false, "error": "unknown color"}` ไม่เงียบหายไปเฉย ๆ
+
+## ทำไมต้องมี ack
+
+MQTT QoS 1 รับประกันแค่ว่า **broker** ได้รับข้อความแล้ว ไม่ได้รับประกันว่า **บอร์ด** ทำตามแล้ว
+ถ้าบอร์ดถอดปลั๊กอยู่ `publish()` ก็ยังสำเร็จ ถ้าไม่มี ack AI จะบอกผู้ใช้ว่า "เปิดไฟแล้วครับ" ทั้งที่ไม่มีอะไรเกิดขึ้น
+
+ฝั่ง Python จึงรอ ack ที่มี `id` ตรงกันไม่เกิน 3 วินาที:
+
+```python
+# backend/jarvis/jarvis/actuator.py (ย่อ)
+req_id = uuid.uuid4().hex[:8]
+fut = loop.create_future()
+self._pending[req_id] = (loop, fut)                 # on_message จะ set_result เมื่อ ack มาถึง
+self._client.publish(f"/cn466/cmd/{node}", json.dumps({"id": req_id, "action": "led", ...}), qos=1)
+try:
+    ack = await asyncio.wait_for(fut, timeout=3.0)
+except asyncio.TimeoutError:
+    return {"delivered": False, "error": f"บอร์ด node {node} ไม่ตอบกลับภายใน 3 วินาที"}
+```
+
+::: {.callout-tip}
+## รายละเอียดที่ซ่อนอยู่: สองโลกของ thread
+paho-mqtt รับข้อความใน **thread ของมันเอง** ส่วนบอทเป็น **asyncio** จะเรียก `fut.set_result()` ข้าม thread ตรง ๆ ไม่ได้
+ต้องใช้ `loop.call_soon_threadsafe(...)` ซึ่งเป็นบั๊กคลาสสิกของคนที่เอาสองไลบรารีนี้มาใช้ร่วมกัน
+:::
+
+## ฝั่ง firmware
+
+firmware ใช้ FreeRTOS: task `sensorMqttTask` เป็นเจ้าของ `mqttClient` และเรียก `mqttClient.loop()` ทุก 50 ms
+callback ของ MQTT จึงทำงานใน task นี้ ต้อง **สั้นและไม่ block** คือ parse JSON, ตั้งสถานะไฟ, ส่ง ack แล้วจบ
+ส่วนการกะพริบใช้การเช็ก `millis()` ใน loop เดิม ไม่ใช้ `delay()`
+
+```cpp
+// firmware/src/main.cpp (ย่อ)
+static void onMqttCommand(char* topic, byte* payload, unsigned int length) {
+  StaticJsonDocument<256> cmd;
+  if (deserializeJson(cmd, (const char*)payload, length) != DeserializationError::Ok) {
+    sendCmdErrorAck(JsonVariantConst(), "bad json");          // id = null
+    return;
+  }
+  const char* action = cmd["action"].as<const char*>();
+  if (strcmp(action, "led") == 0) {
+    const char* mode = cmd["mode"] | "solid";
+    int brightness = constrain(cmd["brightness"] | 60, 0, 255);
+    uint8_t r, g, b; char canonical[12];
+    if (!parseLedColor(cmd["color"], &r, &g, &b, canonical)) {
+      sendCmdErrorAck(cmd["id"], "unknown color");
+      return;
+    }
+    ledApplyState(r, g, b, strcmp(mode, "blink") == 0, brightness, canonical);
+    // ack: {"id":..., "node":1, "ok":true, "action":"led", "color":"red", "mode":"blink"}
+    publishCmdAck(ack);
+  } else if (strcmp(action, "ping") == 0) { /* rssi, uptime_s, led, temp/humidity/pressure */ }
+  else sendCmdErrorAck(cmd["id"], "unknown action");
+}
+```
+
+| error ใน ack | เกิดเมื่อ |
+|---|---|
+| `bad json` | payload ไม่ใช่ JSON (`id` เป็น `null`) |
+| `unknown action` | ไม่ใช่ `led` หรือ `ping` |
+| `missing color` / `unknown color` | ไม่ส่งสี หรือสีไม่อยู่ในรายการ |
+| `unknown mode` | mode ไม่ใช่ `solid` / `blink` |
+
+รายละเอียดที่ควรสังเกตในโค้ดจริง:
+
+- subscribe ใหม่ทุกครั้งหลัง **reconnect** (ใน `reconnectMqtt()`) เพราะ broker ลืม subscription เมื่อหลุดการเชื่อมต่อ และ node id อาจถูกเปลี่ยนผ่าน Serial
+- การเขียน NeoPixel ทุกครั้งเกิดใน `sensorMqttTask` เท่านั้น คำสั่ง `LED:` จาก Serial (คนละ task) แค่ "ฝากคำสั่ง" ไว้ใน `ledCmdPending` เพื่อไม่ให้สอง task แย่งกันใช้ฮาร์ดแวร์
+- buffer ของ PubSubClient ขยายจาก 512 → 768 bytes เพราะ ack ของ `ping` ยาวขึ้น (ถ้า buffer เล็กไป `publish()` จะคืน `false` แบบเงียบ ๆ)
+## ไม่มีบอร์ด? ใช้บอร์ดจำลอง
+
+`backend/tests/simulate_sensors.py` ใช้ protocol เดียวกันทุกตัวอักษร ทั้ง subscribe คำสั่ง, ตอบ ack และแสดงสีไฟใน terminal
+
+```bash
+python backend/tests/simulate_sensors.py              # ปกติ
+python backend/tests/simulate_sensors.py --hot        # อุณหภูมิไต่ขึ้นถึง ~33 °C
+python backend/tests/simulate_sensors.py --no-ack     # จำลองบอร์ดค้าง (ไม่ตอบคำสั่ง)
+```
+
+## ลองดู
+
+เปิด 2 terminal:
+
+```bash
+# 1) ดูทุกข้อความ
+docker exec mosquitto_broker mosquitto_sub -t '/cn466/#' -v
+# 2) สั่งไฟเอง ไม่ผ่าน AI
+docker exec mosquitto_broker mosquitto_pub -t /cn466/cmd/1 -m '{"id":"test1","action":"led","color":"green"}'
+```
+
+ต้องเห็นทั้งคำสั่งและ ack ที่มี `"id":"test1"` ใน terminal แรก
+
+## ท้าทายตัวเอง
+
+::: {.callout-tip}
+## เพิ่มคำสั่ง `beep` หรือ `rainbow`
+1. เพิ่ม action ใหม่ใน firmware และบอร์ดจำลอง (เช่น `rainbow` ไล่สีเป็นเวลา 5 วินาที)
+2. เพิ่ม tool `play_effect` ใน `jarvis/tools.py`
+3. สั่งด้วยเสียงว่า "ฉลองหน่อย" แล้วดูว่าโมเดลเลือก tool ใหม่ไหม
+:::

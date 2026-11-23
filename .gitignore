@@ -1,0 +1,56 @@
+# ---- secrets (never commit) ----
+.env
+.env.*
+!.env.example
+firmware/include/secrets.h
+backend/nodered/data/flows_cred.json
+backend/nodered/data/.config.users.json*
+
+# ---- coursework with student id (kept locally in docs/) ----
+docs/*.docx
+docs/*.pdf
+ใบงาน_*
+รายงาน*
+
+# ---- runtime data ----
+/data/
+*.db
+*.db-*
+*.sqlite3
+jarvis_data/
+backend/nodered/data/node_modules/
+backend/nodered/data/lib/
+backend/nodered/data/.flows.json.backup
+backend/nodered/data/.config.runtime.json*
+
+# ---- python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ---- firmware (PlatformIO) ----
+firmware/.pio/
+firmware/.vscode/
+
+# ---- website build (Quarto) ----
+site/_site/
+site/.quarto/
+site/*_files/
+
+# ---- audio from bot runs (site media is kept) ----
+*.mp3
+*.ogg
+*.wav
+!site/media/*.mp3
+!site/media/*.ogg
+
+# ---- editors / OS / logs ----
+.vscode/
+.idea/
+*.swp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
