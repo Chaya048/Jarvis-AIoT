@@ -342,9 +342,18 @@ def build_application(settings: Settings | None = None) -> Application:
     if not settings.telegram_token:
         raise SystemExit("TELEGRAM_BOT_TOKEN is not set (copy .env.example to .env)")
     jarvis = Jarvis(settings)
+    # Some networks reach api.telegram.org slowly or drop connects now and then: the 5 s default
+    # connect timeout lost replies, so give every request more time.
     app = (Application.builder().token(settings.telegram_token).concurrent_updates(True)
+           .connect_timeout(20).read_timeout(30).write_timeout(30).pool_timeout(20)
+           .get_updates_connect_timeout(20).get_updates_read_timeout(40)
            .post_init(post_init).post_shutdown(post_shutdown).build())
     app.bot_data["jarvis"] = jarvis
+
+    async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+        log.warning("Telegram error: %s: %s", type(context.error).__name__, context.error)
+
+    app.add_error_handler(on_error)
 
     async def notify(chat_id: int, text: str) -> None:
         if chat_id == 0:  # rules created from the terminal CLI have no Telegram chat
@@ -372,7 +381,7 @@ def main() -> None:
     logging.getLogger("apscheduler").setLevel(logging.WARNING)
     app = build_application()
     log.info("Jarvis is starting (polling Telegram)…")
-    app.run_polling(allowed_updates=Update.ALL_TYPES)
+    app.run_polling(allowed_updates=Update.ALL_TYPES, bootstrap_retries=-1)
 
 
 if __name__ == "__main__":

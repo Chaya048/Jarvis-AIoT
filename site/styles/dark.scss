@@ -1,8 +1,13 @@
 /*-- scss:defaults --*/
-$primary: #2dd4bf;
-$link-color: #5eead4;
+$body-bg: #17191c;
+$body-color: #d9dcdf;
+$primary: #7cc4ad;
+$link-color: #8fd1bb;
+$navbar-bg: #17191c;
+$navbar-fg: #d9dcdf;
+$navbar-hl: #8fd1bb;
 
 /*-- scss:rules --*/
-.chat .me { background: #0d9488; }
+.chat .me { background: #2a6b5b; }
 .pass { color: #4ade80; }
 .fail { color: #f87171; }

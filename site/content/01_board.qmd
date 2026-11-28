@@ -3,10 +3,7 @@ title: "บทที่ 1 · บอร์ด Cucumber + MQTT สองทาง"
 description: "ส่งค่าเซ็นเซอร์ขึ้น รับคำสั่งลง และตอบ ack ให้รู้ว่าบอร์ดทำจริง"
 ---
 
-::: {.callout-note appearance="simple"}
-## เป้าหมาย
-ให้บอร์ดไม่ได้แค่ *ส่ง* ข้อมูล แต่ *รับคำสั่ง* เปลี่ยนสีไฟ RGB ได้ และ *ตอบกลับ* ทุกคำสั่ง เพื่อให้ AI รู้ผลจริง
-:::
+นอกจากส่งค่าเซ็นเซอร์ขึ้น server แล้ว บทนี้ทำให้บอร์ดรับคำสั่งเปลี่ยนสีไฟ RGB และตอบกลับทุกคำสั่ง AI จะได้รู้ว่าบอร์ดทำตามจริงหรือไม่
 
 ## บอร์ด Cucumber RIS
 
@@ -27,7 +24,7 @@ description: "ส่งค่าเซ็นเซอร์ขึ้น รั�
 
 ```{mermaid}
 sequenceDiagram
-  participant B as 🥒 บอร์ด (node 1)
+  participant B as บอร์ด (node 1)
   participant M as Mosquitto
   participant J as Jarvis
   loop ทุก 2 วินาที
@@ -51,11 +48,11 @@ sequenceDiagram
 - `led`: `color` = red, green, blue, yellow, orange, purple, cyan, white, pink, off หรือ `#RRGGBB`; `mode` = solid / blink
 - `ping`: ack จะมี `rssi`, `uptime_s`, สถานะไฟ และค่าเซ็นเซอร์ล่าสุด
 
-ถ้าคำสั่งผิด บอร์ดจะตอบ `{"ok": false, "error": "unknown color"}` ไม่เงียบหายไปเฉย ๆ
+ถ้าคำสั่งผิด บอร์ดจะตอบ `{"ok": false, "error": "unknown color"}` ฝั่งที่สั่งจึงรู้ว่าคำสั่งล้มเหลว
 
-## ทำไมต้องมี ack
+## หน้าที่ของ ack
 
-MQTT QoS 1 รับประกันแค่ว่า **broker** ได้รับข้อความแล้ว ไม่ได้รับประกันว่า **บอร์ด** ทำตามแล้ว
+MQTT QoS 1 รับประกันแค่ว่า broker ได้รับข้อความแล้ว ไม่ได้รับประกันว่าบอร์ดทำตาม
 ถ้าบอร์ดถอดปลั๊กอยู่ `publish()` ก็ยังสำเร็จ ถ้าไม่มี ack AI จะบอกผู้ใช้ว่า "เปิดไฟแล้วครับ" ทั้งที่ไม่มีอะไรเกิดขึ้น
 
 ฝั่ง Python จึงรอ ack ที่มี `id` ตรงกันไม่เกิน 3 วินาที:
@@ -72,17 +69,13 @@ except asyncio.TimeoutError:
     return {"delivered": False, "error": f"บอร์ด node {node} ไม่ตอบกลับภายใน 3 วินาที"}
 ```
 
-::: {.callout-tip}
-## รายละเอียดที่ซ่อนอยู่: สองโลกของ thread
-paho-mqtt รับข้อความใน **thread ของมันเอง** ส่วนบอทเป็น **asyncio** จะเรียก `fut.set_result()` ข้าม thread ตรง ๆ ไม่ได้
-ต้องใช้ `loop.call_soon_threadsafe(...)` ซึ่งเป็นบั๊กคลาสสิกของคนที่เอาสองไลบรารีนี้มาใช้ร่วมกัน
-:::
+paho-mqtt รับข้อความใน thread ของมันเอง ส่วนบอททำงานบน asyncio จึงเรียก `fut.set_result()` ข้าม thread ตรง ๆ ไม่ได้ ต้องใช้ `loop.call_soon_threadsafe(...)` คนที่ใช้สองไลบรารีนี้ร่วมกันมักพลาดจุดนี้
 
 ## ฝั่ง firmware
 
-firmware ใช้ FreeRTOS: task `sensorMqttTask` เป็นเจ้าของ `mqttClient` และเรียก `mqttClient.loop()` ทุก 50 ms
-callback ของ MQTT จึงทำงานใน task นี้ ต้อง **สั้นและไม่ block** คือ parse JSON, ตั้งสถานะไฟ, ส่ง ack แล้วจบ
-ส่วนการกะพริบใช้การเช็ก `millis()` ใน loop เดิม ไม่ใช้ `delay()`
+firmware ใช้ FreeRTOS โดย task `sensorMqttTask` เป็นเจ้าของ `mqttClient` และเรียก `mqttClient.loop()` ทุก 50 ms
+callback ของ MQTT จึงทำงานใน task นี้และต้องสั้นและไม่ block: parse JSON, ตั้งสถานะไฟ, ส่ง ack แล้วจบ
+การกะพริบใช้การเช็ก `millis()` ใน loop เดิมแทน `delay()`
 
 ```cpp
 // firmware/src/main.cpp (ย่อ)
@@ -116,14 +109,15 @@ static void onMqttCommand(char* topic, byte* payload, unsigned int length) {
 | `missing color` / `unknown color` | ไม่ส่งสี หรือสีไม่อยู่ในรายการ |
 | `unknown mode` | mode ไม่ใช่ `solid` / `blink` |
 
-รายละเอียดที่ควรสังเกตในโค้ดจริง:
+ในโค้ดจริงมีอีกสามจุดที่ควรดู:
 
-- subscribe ใหม่ทุกครั้งหลัง **reconnect** (ใน `reconnectMqtt()`) เพราะ broker ลืม subscription เมื่อหลุดการเชื่อมต่อ และ node id อาจถูกเปลี่ยนผ่าน Serial
-- การเขียน NeoPixel ทุกครั้งเกิดใน `sensorMqttTask` เท่านั้น คำสั่ง `LED:` จาก Serial (คนละ task) แค่ "ฝากคำสั่ง" ไว้ใน `ledCmdPending` เพื่อไม่ให้สอง task แย่งกันใช้ฮาร์ดแวร์
-- buffer ของ PubSubClient ขยายจาก 512 → 768 bytes เพราะ ack ของ `ping` ยาวขึ้น (ถ้า buffer เล็กไป `publish()` จะคืน `false` แบบเงียบ ๆ)
-## ไม่มีบอร์ด? ใช้บอร์ดจำลอง
+- บอร์ด subscribe ใหม่ทุกครั้งหลัง reconnect (ใน `reconnectMqtt()`) เพราะ broker ลืม subscription เมื่อหลุดการเชื่อมต่อ และ node id อาจถูกเปลี่ยนผ่าน Serial
+- การเขียน NeoPixel เกิดใน `sensorMqttTask` เท่านั้น คำสั่ง `LED:` จาก Serial ซึ่งอยู่คนละ task แค่ฝากคำสั่งไว้ใน `ledCmdPending` เพื่อไม่ให้สอง task แย่งกันใช้ฮาร์ดแวร์
+- buffer ของ PubSubClient ขยายจาก 512 เป็น 768 bytes เพราะ ack ของ `ping` ยาวขึ้น ถ้า buffer เล็กไป `publish()` จะคืน `false` โดยไม่มีข้อความเตือน
 
-`backend/tests/simulate_sensors.py` ใช้ protocol เดียวกันทุกตัวอักษร ทั้ง subscribe คำสั่ง, ตอบ ack และแสดงสีไฟใน terminal
+## บอร์ดจำลองสำหรับคนที่ไม่มีบอร์ด
+
+`backend/tests/simulate_sensors.py` ใช้ protocol เดียวกันทุกตัวอักษร ทั้ง subscribe คำสั่ง ตอบ ack และแสดงสีไฟใน terminal
 
 ```bash
 python backend/tests/simulate_sensors.py              # ปกติ
@@ -142,13 +136,10 @@ docker exec mosquitto_broker mosquitto_sub -t '/cn466/#' -v
 docker exec mosquitto_broker mosquitto_pub -t /cn466/cmd/1 -m '{"id":"test1","action":"led","color":"green"}'
 ```
 
-ต้องเห็นทั้งคำสั่งและ ack ที่มี `"id":"test1"` ใน terminal แรก
+terminal แรกต้องแสดงทั้งคำสั่งและ ack ที่มี `"id":"test1"`
 
-## ท้าทายตัวเอง
+## แบบฝึกหัด: เพิ่มคำสั่ง `beep` หรือ `rainbow`
 
-::: {.callout-tip}
-## เพิ่มคำสั่ง `beep` หรือ `rainbow`
 1. เพิ่ม action ใหม่ใน firmware และบอร์ดจำลอง (เช่น `rainbow` ไล่สีเป็นเวลา 5 วินาที)
 2. เพิ่ม tool `play_effect` ใน `jarvis/tools.py`
-3. สั่งด้วยเสียงว่า "ฉลองหน่อย" แล้วดูว่าโมเดลเลือก tool ใหม่ไหม
-:::
+3. สั่งด้วยเสียงว่า "ฉลองหน่อย" แล้วดูว่าโมเดลเลือก tool ใหม่หรือไม่

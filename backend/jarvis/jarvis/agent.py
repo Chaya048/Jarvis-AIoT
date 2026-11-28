@@ -214,10 +214,14 @@ class Agent:
             # so describe every step from the real results instead of trusting its wording.
             text = "\n".join(fallback.compose(s["name"], s["result"]) for s in trace if s["name"] != "number_check")
         data_steps = [s for s in trace if s["name"] in DATA_TOOLS and not s["result"].get("error")]
-        if text and data_steps and (not NUM_RE.search(text) or missing_temperature(text, data_steps)):
-            # Small models sometimes answer "ห้องร้อนมาก" without numbers, or quote only the
-            # heat index ("รู้สึกเหมือน 37.5") and drop the real temperature. Add the facts.
-            text = text.rstrip(" .") + "\n" + "\n".join(fallback.compose(s["name"], s["result"]) for s in data_steps)
+        facts = "\n".join(fallback.compose(s["name"], s["result"]) for s in data_steps)
+        if text and data_steps and not NUM_RE.search(text):
+            # "ห้องร้อนมาก" with no numbers: keep the model's sentence and add the facts.
+            text = text.rstrip(" .") + "\n" + facts
+        elif text and data_steps and missing_temperature(text, data_steps):
+            # The model quoted only the heat index ("รู้สึกเหมือน 39.6") and dropped the real
+            # temperature, which reads as a wrong temperature. Answer from the readings instead.
+            text = facts
         if not text and trace:
             text = "\n".join(fallback.compose(s["name"], s["result"]) for s in trace)
         if not text:

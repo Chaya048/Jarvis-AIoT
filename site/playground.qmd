@@ -4,8 +4,8 @@ description: "พิมพ์คำสั่งภาษาไทย แล้�
 toc: false
 ---
 
-หน้านี้จำลอง **โหมดสำรอง (keyword)** ของ Jarvis ด้วย JavaScript ล้วน ไม่มี LLM และไม่มีบอร์ดจริง
-ใช้ดู *รูปร่าง* ของ tool call และ MQTT command/ack ที่ระบบจริงใช้ ([บทที่ 3](content/03_tool_calling.qmd), [บทที่ 1](content/01_board.qmd))
+หน้านี้จำลองโหมดสำรอง (keyword) ของ Jarvis ด้วย JavaScript ล้วน ไม่มี LLM และไม่มีบอร์ดจริง
+ใช้ดูรูปแบบของ tool call และ MQTT command/ack ที่ระบบจริงใช้ ([บทที่ 3](content/03_tool_calling.qmd), [บทที่ 1](content/01_board.qmd))
 
 ```{=html}
 <style>
@@ -38,7 +38,7 @@ toc: false
 
 <div class="pg">
   <div class="pg-card">
-    <h4>💬 แชท</h4>
+    <h4>แชท</h4>
     <div class="pg-row">
       <input id="pg-in" placeholder="พิมพ์ เช่น ห้องร้อนไหม" autocomplete="off">
       <button id="pg-send">ส่ง</button>
@@ -48,7 +48,7 @@ toc: false
   </div>
 
   <div class="pg-card">
-    <h4>🥒 บอร์ดจำลอง (node 1)</h4>
+    <h4>บอร์ดจำลอง (node 1)</h4>
     <div class="board">
       <div class="led" id="pg-led" title="RGB LED"></div>
       <div><div>ไฟ: <b id="pg-led-txt">off</b></div><div style="font-size:.85rem;opacity:.75">ลากแถบด้านล่างเพื่อเปลี่ยนค่าเซ็นเซอร์ แล้วดูกฎทำงาน</div></div>
@@ -59,7 +59,7 @@ toc: false
       <tr><td>🧭 ความดัน</td><td><input type="range" id="s-press" min="990" max="1030" step="0.1" value="1009.5"></td><td id="v-press"></td></tr>
       <tr><td>🔥 heat index</td><td colspan="2" id="v-hi"></td></tr>
     </table>
-    <h4 style="margin-top:1rem">⚙️ กฎอัตโนมัติ</h4>
+    <h4 style="margin-top:1rem">กฎอัตโนมัติ</h4>
     <ul class="pg-rules" id="pg-rules"><li style="opacity:.6">ยังไม่มีกฎ</li></ul>
   </div>
 </div>
@@ -206,19 +206,17 @@ toc: false
 </script>
 ```
 
-::: {.callout-note}
-## ต่างจากของจริงอย่างไร
+## ต่างจาก Jarvis จริงอย่างไร
+
 | Playground | Jarvis จริง |
 |---|---|
 | keyword matching (JavaScript) | LLM เลือก tool เอง เข้าใจสำนวนหลากหลายกว่า ([ผลวัด](content/08_evaluate.qmd)) |
 | บอร์ดจำลองในหน้าเว็บ | MQTT ไปบอร์ด Cucumber จริง + รอ ack 3 วินาที |
 | ค่าเซ็นเซอร์จากแถบเลื่อน | REST API จาก SQLite ที่บอร์ดส่งค่าทุก 2 วินาที |
 | ไม่มีเสียง | Whisper + edge-tts |
-:::
 
-::: {.callout-tip}
 ## ลองดู
-1. ตั้งกฎ "ถ้าอุณหภูมิเกิน 32 องศาให้เปิดไฟแดง" แล้วลากอุณหภูมิไป 32.1 → 31.9 → 31.6 กฎ "กลับสู่ปกติ" ตอนไหน และทำไม (คำใบ้: hysteresis 0.3 ในบทที่ 6)
+
+1. ตั้งกฎ "ถ้าอุณหภูมิเกิน 32 องศาให้เปิดไฟแดง" แล้วลากอุณหภูมิไปที่ 32.1 แล้ว 31.9 แล้ว 31.6 กฎ "กลับสู่ปกติ" ตอนไหน และทำไม (คำใบ้: hysteresis 0.3 ในบทที่ 6)
 2. พิมพ์ "เปิดไฟสีรุ้ง" แล้วดูว่า planner เลือกสีอะไร เทียบกับเมื่อ LLM เจอคำนี้
-3. พิมพ์ "ร้อนจังเลย ตอนนี้กี่องศา" ซึ่ง keyword เข้าใจได้ แต่ลอง "ช่วยดูหน่อยว่าควรเปิดแอร์ไหม" ซึ่งต้องใช้ LLM
-:::
+3. พิมพ์ "ร้อนจังเลย ตอนนี้กี่องศา" ซึ่ง keyword matching เข้าใจได้ แล้วลอง "ช่วยดูหน่อยว่าควรเปิดแอร์ไหม" ซึ่งต้องใช้ LLM

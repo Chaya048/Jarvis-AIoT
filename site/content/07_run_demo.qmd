@@ -1,14 +1,11 @@
 ---
 title: "บทที่ 7 · รันทั้งระบบ"
-description: "Docker Compose + บอร์ดจริงหรือบอร์ดจำลอง + Telegram และบทพูดสำหรับเดโม"
+description: "รัน Docker Compose ต่อบอร์ดจริงหรือบอร์ดจำลองเข้ากับ Telegram และบทพูดสำหรับเดโม"
 ---
 
-::: {.callout-note appearance="simple"}
-## เป้าหมาย
-เปิดทุกส่วนพร้อมกัน คุยกับ Jarvis ใน Telegram ได้ และรู้วิธีเช็กว่าแต่ละชั้นทำงานอยู่
-:::
+บทนี้เปิดทุกส่วนพร้อมกันจนคุยกับ Jarvis ใน Telegram ได้ และบอกวิธีเช็กว่าแต่ละชั้นทำงานอยู่
 
-## 1. เปิด backend + Jarvis
+## เปิด backend และ Jarvis
 
 ```bash
 ollama pull qwen2.5:3b              # ถ้ายังไม่มี
@@ -23,12 +20,9 @@ docker compose logs -f jarvis       # ต้องเห็น "LLM qwen2.5:3b .
 | `jarvis` | – | บอท Telegram + agent (เรียก Ollama บนเครื่องผ่าน `host.docker.internal`) |
 | `node_red` | 1880 | dashboard (ไม่บังคับ: `docker compose --profile dashboard up -d`) |
 
-::: {.callout-note}
-## ครั้งแรกจะช้าหน่อย
-ข้อความเสียงแรกจะดาวน์โหลดโมเดล Whisper (~480 MB) เข้า volume `jarvis_models` แล้วครั้งต่อไปจะเร็ว
-:::
+ข้อความเสียงแรกจะช้าหน่อย เพราะต้องดาวน์โหลดโมเดล Whisper (~480 MB) เข้า volume `jarvis_models` ก่อน ครั้งต่อไปจะเร็วขึ้น
 
-## 2. ต่อบอร์ด (เลือกอย่างใดอย่างหนึ่ง)
+## ต่อบอร์ด (เลือกอย่างใดอย่างหนึ่ง)
 
 ::: {.panel-tabset}
 ### บอร์ดจริง
@@ -45,10 +39,10 @@ python backend/tests/simulate_sensors.py            # ค่าปกติ ~28 
 python backend/tests/simulate_sensors.py --hot      # ร้อนขึ้นเรื่อย ๆ ถึง ~33 °C (ใช้ทดสอบกฎ)
 python backend/tests/simulate_sensors.py --no-ack   # จำลองบอร์ดที่ไม่ตอบคำสั่ง
 ```
-บอร์ดจำลองใช้ protocol เดียวกับ firmware ทุกอย่าง รวมถึง ack และพิมพ์สีไฟใน terminal
+บอร์ดจำลองใช้ protocol เดียวกับ firmware รวมถึง ack และพิมพ์สีไฟใน terminal
 :::
 
-## 3. เช็กทีละชั้น
+## เช็กทีละชั้น
 
 ```bash
 curl http://localhost:5000/items/1                 # มีค่าใหม่ทุก ~2 วินาที?
@@ -58,21 +52,21 @@ docker exec mosquitto_broker mosquitto_sub -t '/cn466/#' -v   # เห็นท�
 
 ใน Telegram พิมพ์ `/ai` ต้องเห็นทุกบรรทัดเป็น 🟢
 
-## 4. บทพูดเดโม (2 นาที)
+## บทพูดเดโม (2 นาที)
 
 | # | พูด/พิมพ์ | สิ่งที่ควรเห็น |
 |---|---|---|
 | 1 | `/trace on` | เปิดโหมดแสดงขั้นตอน |
-| 2 | 🎤 "ห้องร้อนไหม" | ได้ยินว่า… → `get_current_readings` → ตอบเป็นข้อความ + เสียง |
-| 3 | 🎤 "เปิดไฟสีน้ำเงินกะพริบ" | ปุ่ม 🛡️ ยืนยัน → กด ✅ → `set_led(blue, blink)` → **บอร์ดยืนยัน** → ไฟบนบอร์ดกะพริบ |
+| 2 | (เสียง) "ห้องร้อนไหม" | ได้ยินว่า… → `get_current_readings` → ตอบเป็นข้อความ + เสียง |
+| 3 | (เสียง) "เปิดไฟสีน้ำเงินกะพริบ" | ปุ่ม 🛡️ ยืนยัน → กด ✅ → `set_led(blue, blink)` → บอร์ดยืนยัน → ไฟบนบอร์ดกะพริบ |
 | 4 | "ขอกราฟอุณหภูมิ 10 นาทีล่าสุด" | รูปกราฟในแชท |
-| 5 | 🎤 "ถ้าอุณหภูมิเกิน 31 องศา ให้เปิดไฟแดง" | `create_rule` (ไม่ใช่ `set_led`) → กด ✅ |
+| 5 | (เสียง) "ถ้าอุณหภูมิเกิน 31 องศา ให้เปิดไฟแดง" | `create_rule` (ไม่ใช่ `set_led`) → กด ✅ |
 | 6 | รัน `simulate_sensors.py --hot` หรือเอามือกุมเซ็นเซอร์ | ⚠️ กฎ #1 ทำงาน + ไฟแดงกะพริบ |
 | 7 | ถอดบอร์ด/หยุด simulator แล้วสั่ง "ปิดไฟ" | "ส่งคำสั่งแล้วแต่บอร์ดไม่ตอบกลับภายใน 3 วินาที" |
 
-ข้อ 7 สำคัญที่สุดในมุมวิศวกรรม เพราะ AI ที่ดีต้อง **ไม่โกหกว่าทำสำเร็จ**
+ข้อ 7 สำคัญที่สุดในมุมวิศวกรรม เมื่อบอร์ดไม่ตอบ Jarvis ต้องบอกผู้ใช้ตรง ๆ และห้ามตอบว่าทำสำเร็จ
 
-## 5. รันนอก Docker (สำหรับพัฒนา)
+## รันนอก Docker (สำหรับพัฒนา)
 
 ```bash
 cd backend/jarvis
@@ -83,7 +77,7 @@ python -m jarvis                         # บอท Telegram
 python -m jarvis.cli                     # หรือคุยใน terminal
 ```
 
-รันนอก Docker ได้ข้อดีคือ Whisper ใช้ GPU ได้ (`WHISPER_DEVICE=cuda`)
+ข้อดีของการรันนอก Docker คือ Whisper ใช้ GPU ได้ (`WHISPER_DEVICE=cuda`)
 
 ::: {.callout-warning}
 ## 409 Conflict

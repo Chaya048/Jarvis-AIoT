@@ -84,13 +84,30 @@ def plan(text: str) -> list[tuple[str, dict]]:
     return []
 
 
+def _num(v, unit: str) -> str | None:
+    return f"{v:.1f} {unit}" if isinstance(v, (int, float)) else None
+
+
 def _fmt_reading(r: dict) -> str:
     if r.get("error"):
         return f"ขออภัย อ่านข้อมูลไม่ได้: {r['error']}"
     if not r.get("has_data"):
         return f"ยังไม่มีข้อมูลจาก node {r.get('node')} เลยครับ"
-    s = (f"node {r['node']}: อุณหภูมิ {r['temp_c']} °C ความชื้น {r['humidity_pct']} % "
-         f"ความดัน {r['pressure_hpa']} hPa รู้สึกเหมือน {r['heat_index_c']} °C ({r['comfort']})")
+    # Real temperature first; the heat index is only "how it feels", so say why it differs.
+    temp, hi, hum = r.get("temp_c"), r.get("heat_index_c"), r.get("humidity_pct")
+    head = f"node {r['node']}: "
+    if _num(temp, "°C"):
+        head += f"อุณหภูมิ {_num(temp, '°C')}"
+        if _num(hi, "°C") and abs(hi - temp) >= 1:
+            why = " เพราะความชื้นสูง" if hi > temp and isinstance(hum, (int, float)) and hum >= 50 else ""
+            head += f" แต่รู้สึกเหมือน {_num(hi, '°C')}{why}"
+        if r.get("comfort"):
+            head += f" · {r['comfort']}"
+    else:
+        head += "ไม่มีค่าอุณหภูมิ"
+    rest = [f"{label} {v}" for label, v in (("ความชื้น", _num(hum, "%")),
+                                            ("ความดัน", _num(r.get("pressure_hpa"), "hPa"))) if v]
+    s = head + (" · " + " · ".join(rest) if rest else "")
     if r.get("stale"):
         s += f" ⚠️ ข้อมูลนี้เก่า {r['age_seconds']} วินาที บอร์ดอาจออฟไลน์"
     return s

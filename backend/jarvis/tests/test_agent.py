@@ -119,7 +119,7 @@ async def test_failed_action_never_reported_as_success(ctx, settings):
 async def test_heat_index_only_answer_gets_real_temperature(ctx, settings):
     llm = ScriptedLLM([LLMReply("", [ToolCall("c1", "get_current_readings", {})]), LLMReply("รู้สึกเหมือน 29.4 องศา")])
     res = await Agent(llm, settings).run(ctx, "ห้องร้อนไหม")
-    assert res.text.startswith("รู้สึกเหมือน 29.4 องศา") and "28.0 °C" in res.text
+    assert res.text.startswith("node 1: อุณหภูมิ 28.0 °C แต่รู้สึกเหมือน") and "เพราะความชื้นสูง" in res.text
 
 
 @pytest.mark.asyncio

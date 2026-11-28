@@ -33,4 +33,4 @@ title: "แหล่งอ้างอิง"
 
 ## เว็บไซต์นี้
 - สร้างด้วย Quarto: <https://quarto.org/>
-- deploy ด้วย GitHub Actions → GitHub Pages
+- deploy ไปที่ GitHub Pages ด้วย GitHub Actions

@@ -3,8 +3,8 @@ title: "แก้ปัญหา"
 description: "อาการที่พบบ่อยและวิธีหาว่าพังที่ชั้นไหน"
 ---
 
-ไล่ปัญหาจาก **ล่างขึ้นบน** ได้แก่ บอร์ด → MQTT → collector/REST → LLM → Telegram
-`/ai` ใน Telegram บอกสถานะ LLM, REST และ MQTT ในครั้งเดียว
+ไล่ปัญหาจากชั้นล่างขึ้นไป เริ่มที่บอร์ด แล้วต่อด้วย MQTT, collector/REST, LLM และ Telegram
+คำสั่ง `/ai` ใน Telegram บอกสถานะ LLM, REST และ MQTT ในครั้งเดียว
 
 | อาการ | สาเหตุที่พบบ่อย | วิธีแก้ |
 |---|---|---|
@@ -17,7 +17,7 @@ description: "อาการที่พบบ่อยและวิธีห
 | คำตอบมีย่อหน้า "Okay, let's see…" | Qwen3 เปิดโหมด thinking | อัปเดต Ollama; Jarvis ใส่ `think:false` + `/no_think` และตัดส่วน `</think>` ให้แล้ว |
 | "ข้อมูลนี้เก่า … บอร์ดอาจออฟไลน์" | บอร์ดไม่ได้ส่งค่าเกิน 2 นาที | Serial Monitor → `STATUS`, ดู IP ของ server |
 | "บอร์ดไม่ตอบกลับภายใน 3 วินาที" | บอร์ดยังไม่ subscribe `/cn466/cmd/<node>` หรือ node id ไม่ตรง | Serial `GET_NODE`, ดู `mosquitto_sub -t '/cn466/#' -v` |
-| ถอดเสียงผิดบ่อย | โมเดล Whisper เล็กไป / เสียงรบกวน / คำเฉพาะโดเมน | ใช้ `small` ขึ้นไป (ลอง `medium`; `large-v3-turbo` วัดแล้ว *ไม่* แม่นกว่าสำหรับภาษาไทย), พูดใกล้ไมค์, เพิ่มคำที่ผิดบ่อยใน `CORRECTIONS` |
+| ถอดเสียงผิดบ่อย | โมเดล Whisper เล็กไป / เสียงรบกวน / คำเฉพาะโดเมน | ใช้ `small` ขึ้นไป (ลอง `medium`; `large-v3-turbo` วัดแล้วไม่แม่นกว่าสำหรับภาษาไทย), พูดใกล้ไมค์, เพิ่มคำที่ผิดบ่อยใน `CORRECTIONS` |
 | ไม่มีเสียงตอบกลับ | edge-tts ต่ออินเทอร์เน็ตไม่ได้ | ดู log, ลอง `TTS_ENGINE=gtts` |
 | ข้อมูลใน DB ซ้ำทุกแถว | collector subscribe ทั้ง `topic` และ `topic/#` | แก้แล้วในเวอร์ชันนี้ (`#` ครอบคลุม topic แม่อยู่แล้ว) |
 | เว็บ GitHub Pages ไม่อัปเดต | Pages ยังไม่ได้ตั้ง source เป็น GitHub Actions | Settings → Pages → Source: **GitHub Actions** |

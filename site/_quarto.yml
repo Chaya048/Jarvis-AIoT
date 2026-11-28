@@ -25,9 +25,7 @@ website:
       - href: content/00_setup.qmd
         text: เริ่มเรียน
       - href: playground.qmd
-        text: 🎮 Playground
-      - href: content/ai_workflow.qmd
-        text: ทำงานกับ AI
+        text: Playground
     right:
       - icon: github
         href: "https://github.com/Chaya048/Jarvis-AIoT"
@@ -38,18 +36,18 @@ website:
     contents:
       - index.qmd
       - playground.qmd
-      - section: "ส่วนที่ 1 · IoT"
+      - section: "IoT"
         contents:
           - content/00_setup.qmd
           - content/01_board.qmd
           - content/02_backend.qmd
-      - section: "ส่วนที่ 2 · AI Agent"
+      - section: "AI agent"
         contents:
           - content/03_tool_calling.qmd
           - content/04_agent_loop.qmd
           - content/05_voice.qmd
           - content/06_rules.qmd
-      - section: "ส่วนที่ 3 · ใช้งานจริง"
+      - section: "ใช้งานจริง"
         contents:
           - content/07_run_demo.qmd
           - content/08_evaluate.qmd
@@ -57,11 +55,10 @@ website:
           - content/10_safety.qmd
       - section: "เพิ่มเติม"
         contents:
-          - content/ai_workflow.qmd
           - content/troubleshooting.qmd
           - content/references.qmd
   page-footer:
-    left: "CN466 · Jarvis AIoT · สร้างด้วย Quarto"
+    left: "CN466 Jarvis AIoT"
     right: "เนื้อหา CC BY 4.0 · โค้ด MIT"
 
 format:
@@ -83,7 +80,7 @@ format:
           <link rel="preconnect" href="https://fonts.googleapis.com">
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
           <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    callout-appearance: default
+    callout-appearance: simple
     crossref:
       fig-title: "รูปที่"
       tbl-title: "ตารางที่"

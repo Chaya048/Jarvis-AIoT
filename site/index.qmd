@@ -1,51 +1,47 @@
 ---
 title: "Jarvis AIoT"
-subtitle: "สร้างผู้ช่วย AI ที่ฟังภาษาไทย แล้วสั่งงานบอร์ด IoT จริงผ่าน Telegram"
+subtitle: "ผู้ช่วย AI ที่ฟังคำสั่งเสียงภาษาไทยใน Telegram แล้วสั่งงานบอร์ด Cucumber ESP32-S2"
 toc: true
 ---
 
-::: {.hero}
-<p class="hero-title">🎙️ พูดกับห้องของคุณ แล้วห้องตอบกลับ</p>
-<p class="hero-sub">คอร์สสั้นที่พาสร้าง <b>AI Agent</b> ตั้งแต่เซ็นเซอร์บนบอร์ด Cucumber (ESP32-S2) → MQTT → REST API → LLM ที่เรียกใช้ <i>tools</i> ได้เอง → ถอดเสียง/สังเคราะห์เสียงภาษาไทย → แชทบอท Telegram ที่ใช้งานได้จริง</p>
-:::
+คอร์สนี้สร้างระบบเดียวตั้งแต่ต้นจนจบ บอร์ด Cucumber ส่งค่าเซ็นเซอร์ผ่าน MQTT เข้า REST API แล้ว LLM บนเครื่องของเราเลือกเรียก tool เพื่ออ่านค่าหรือสั่งไฟบนบอร์ด ผู้ใช้คุยกับระบบผ่าน Telegram ได้ทั้งพิมพ์และส่งเสียงภาษาไทย
 
-::: {.callout-tip appearance="simple"}
-## 🎮 ยังไม่มีอะไรติดตั้งเลย?
-ลอง [Playground](playground.qmd) ได้ทันที: พิมพ์คำสั่งภาษาไทย แล้วดู tool call, MQTT command/ack และไฟบนบอร์ดจำลองเปลี่ยนสีในเบราว์เซอร์
-:::
+ถ้ายังไม่ได้ติดตั้งอะไร เปิด [Playground](playground.qmd) ได้เลย หน้านั้นจำลองบอร์ดและ MQTT ในเบราว์เซอร์ พิมพ์คำสั่งแล้วดู tool call, command, ack และสีไฟที่เปลี่ยนได้ทันที
 
-## Jarvis ทำอะไรได้บ้าง
+## ตัวอย่างบทสนทนา
 
-ส่งข้อความเสียง (หรือพิมพ์) ภาษาไทยใน Telegram แล้ว Jarvis จะ **ฟัง → คิด → ลงมือ → ตอบเป็นเสียง**
+ผู้ใช้ส่งข้อความเสียงประโยคเดียว Jarvis ถอดเสียง เรียก tool สองตัว แล้วตอบกลับ อีกไม่กี่วินาทีต่อมากฎที่เพิ่งตั้งก็ทำงาน
 
 ::: {.chat}
-<div class="msg me">🎤 (เสียง) "ห้องร้อนไหม ถ้าเกินสามสิบองศาเปิดไฟแดงเตือนด้วย"</div>
-<div class="msg sys">🗣️ ได้ยินว่า: “ห้องร้อนไหม ถ้าเกิน 30 องศาเปิดไฟแดงเตือนด้วย”</div>
+<div class="msg me">(ข้อความเสียง) "ห้องร้อนไหม ถ้าเกินสามสิบองศาเปิดไฟแดงเตือนด้วย"</div>
+<div class="msg sys">🗣️ ได้ยินว่า: "ห้องร้อนไหม ถ้าเกิน 30 องศาเปิดไฟแดงเตือนด้วย"</div>
 <div class="msg sys">🔧 get_current_readings(node=1) → temp 31.2 °C, humidity 68 %, heat index 38 °C<br>🔧 create_rule(metric=temp, operator=&gt;, threshold=30, action=led, led_color=red)</div>
-<div class="msg bot">ตอนนี้ 31.2 องศา ความชื้น 68% รู้สึกเหมือน 38 องศา ค่อนข้างร้อนครับ ตั้งกฎไว้แล้ว ถ้าเกิน 30 องศาไฟจะกะพริบสีแดงเตือนครับ 🔊</div>
+<div class="msg bot">ตอนนี้ 31.2 องศา ความชื้น 68% รู้สึกเหมือน 38 องศา ค่อนข้างร้อนครับ ตั้งกฎไว้แล้ว ถ้าเกิน 30 องศาไฟจะกะพริบสีแดงเตือนครับ</div>
 <div class="msg bot">⚠️ กฎ #1 ทำงาน: อุณหภูมิ node 1 = 31.3°C (&gt; 30°C)<br>💡 เปิดไฟสีแดงกะพริบแล้ว (บอร์ดยืนยัน ✅)</div>
 :::
 
-- **ถามสภาพห้อง**: อุณหภูมิ ความชื้น ความดัน และ *ดัชนีความร้อน* (รู้สึกร้อนจริงแค่ไหน)
-- **สั่งไฟ RGB บนบอร์ด** แล้วรอให้บอร์ด *ยืนยันกลับ* (ไม่ใช่แค่ส่งแล้วหวังว่าจะได้)
-- **ตั้งกฎอัตโนมัติด้วยภาษาพูด**: "ถ้าความชื้นเกิน 80 เตือนด้วย"
-- **ขอกราฟย้อนหลัง** เป็นรูปภาพในแชท
-- **โหมดโปร่งใส** (`/trace`): ดูได้ว่า AI เรียก tool อะไร ด้วยอาร์กิวเมนต์อะไร และได้ผลอะไรกลับมา ซึ่งเหมาะกับการเรียนมาก
+สิ่งที่ Jarvis ทำได้:
+
+- บอกอุณหภูมิ ความชื้น ความดัน และดัชนีความร้อน (อุณหภูมิที่ร่างกายรู้สึกเมื่อรวมความชื้นแล้ว)
+- เปิดปิดไฟ RGB บนบอร์ด และรายงานว่าสำเร็จก็ต่อเมื่อบอร์ดส่ง ack กลับมา
+- ตั้งกฎจากประโยคธรรมดา เช่น "ถ้าความชื้นเกิน 80 เตือนด้วย"
+- ส่งกราฟย้อนหลังเป็นรูปในแชท
+- แสดงขั้นตอนที่ AI ทำเมื่อเปิด `/trace` ว่าเรียก tool อะไร ด้วยอาร์กิวเมนต์อะไร และได้ผลอะไรกลับมา
 
 ## ภาพรวมระบบ
 
 ```{mermaid}
 flowchart LR
-  U([👤 ผู้ใช้<br/>Telegram]) -- เสียง/ข้อความ --> B[🤖 Jarvis bot<br/>Python]
-  B -- ไฟล์เสียง --> STT[🗣️ Whisper<br/>เสียง → ข้อความ]
-  B -- ข้อความ + tools --> LLM[🧠 LLM<br/>Ollama บน PC / Colab]
+  U([ผู้ใช้<br/>Telegram]) -- เสียง/ข้อความ --> B[Jarvis bot<br/>Python]
+  B -- ไฟล์เสียง --> STT[Whisper<br/>เสียง → ข้อความ]
+  B -- ข้อความ + tools --> LLM[LLM<br/>Ollama บน PC / Colab]
   LLM -- tool call --> B
-  B -- HTTP GET --> API[(📦 REST API<br/>FastAPI + SQLite)]
-  B -- MQTT /cn466/cmd --> MQ{{📡 Mosquitto}}
-  MQ --> BOARD[🥒 Cucumber<br/>ESP32-S2]
+  B -- HTTP GET --> API[(REST API<br/>FastAPI + SQLite)]
+  B -- MQTT /cn466/cmd --> MQ{{Mosquitto}}
+  MQ --> BOARD[Cucumber<br/>ESP32-S2]
   BOARD -- /cn466/data<br/>/cn466/ack --> MQ
   MQ --> COL[Collector] --> API
-  B -- ข้อความ --> TTS[🔊 edge-tts<br/>ข้อความ → เสียง]
+  B -- ข้อความ --> TTS[edge-tts<br/>ข้อความ → เสียง]
   B -- คำตอบ/เสียง/กราฟ --> U
 ```
 
@@ -54,54 +50,49 @@ flowchart LR
 | บอร์ด IoT | Cucumber RIS (ESP32-S2) + HTS221 + BMP280 + WS2812 | บอร์ด |
 | ส่งข้อมูล | MQTT (Mosquitto) สองทิศทาง | Docker บน PC |
 | เก็บข้อมูล | FastAPI + SQLite | Docker บน PC |
-| สมอง | LLM ที่รองรับ tool calling เช่น Qwen 2.5 / Qwen 3 ผ่าน Ollama | PC (GPU/CPU) หรือ Google Colab |
-| หู | faster-whisper (Whisper) | PC |
-| ปาก | edge-tts (เสียง th-TH-Premwadee) | PC (ต้องต่ออินเทอร์เน็ต) |
+| LLM | โมเดลที่รองรับ tool calling เช่น Qwen 2.5 / Qwen 3 ผ่าน Ollama | PC (GPU/CPU) หรือ Google Colab |
+| ถอดเสียง | faster-whisper (Whisper) | PC |
+| พูด | edge-tts (เสียง th-TH-Premwadee) | PC (ต้องต่ออินเทอร์เน็ต) |
 | หน้าจอ | Telegram Bot | มือถือ/คอมพิวเตอร์ |
 
-## ใครควรเรียน
+## ผู้เรียน
 
-นักศึกษาวิศวกรรมคอมพิวเตอร์/IT ปี 2–4 หรือผู้ที่เคยเขียน Python และ Arduino มาบ้าง แล้วอยากเข้าใจว่า
-"AI Agent" ที่ได้ยินกันบ่อย ๆ ทำงานอย่างไรเมื่อต้องควบคุม **ของจริง**
+เขียนไว้สำหรับนักศึกษาวิศวกรรมคอมพิวเตอร์หรือ IT ปี 2 ถึง 4 ที่เคยเขียน Python และ Arduino มาบ้าง เมื่อจบคอร์ส คุณควรทำสิ่งเหล่านี้ได้:
 
-::: {.callout-note}
-## หลังเรียนจบ คุณจะ...
-1. อธิบายเส้นทางข้อมูลจากเซ็นเซอร์จนถึงแชทได้ และรู้ว่าแต่ละชั้นพังแล้วจะเห็นอาการอะไร
-2. เขียน **tool** ให้ LLM เรียกใช้ได้ (JSON schema + ฟังก์ชัน Python) และเข้าใจ **agent loop**
-3. ทำให้ AI สั่งงานฮาร์ดแวร์อย่าง *ปลอดภัย*: ตรวจอาร์กิวเมนต์ จำกัดสิทธิ์ และยืนยันผลจากบอร์ด
-4. ต่อระบบเสียงภาษาไทย (STT/TTS) และรู้ข้อจำกัดของมัน
-5. **วัดผล AI** ด้วยชุดทดสอบแทนการเดาว่า "น่าจะใช้ได้"
-:::
+1. ไล่เส้นทางข้อมูลจากเซ็นเซอร์ไปจนถึงแชท และบอกได้ว่าถ้าชั้นไหนพังจะเห็นอาการแบบไหน
+2. เขียน tool ให้ LLM เรียก (JSON schema คู่กับฟังก์ชัน Python) และอธิบาย agent loop ได้
+3. ให้ AI สั่งฮาร์ดแวร์โดยตรวจอาร์กิวเมนต์ จำกัดผู้ใช้ และรอการยืนยันจากบอร์ด
+4. ต่อระบบถอดเสียงและสังเคราะห์เสียงภาษาไทย และรู้ว่ามันผิดตรงไหนบ่อย
+5. วัดผล AI ด้วยชุดทดสอบที่รันซ้ำได้
 
 ## บทเรียน
 
-::: {.lesson-grid}
-<a class="card-link" href="content/00_setup.html"><span class="num">บทที่ 0</span><span class="t">เตรียมเครื่อง</span><span class="d">Docker, Ollama, PlatformIO, Telegram bot token</span></a>
-<a class="card-link" href="content/01_board.html"><span class="num">บทที่ 1</span><span class="t">บอร์ด Cucumber + MQTT สองทาง</span><span class="d">ส่งค่าเซ็นเซอร์ รับคำสั่ง และตอบ ack</span></a>
-<a class="card-link" href="content/02_backend.html"><span class="num">บทที่ 2</span><span class="t">เก็บข้อมูล & REST API</span><span class="d">collector, SQLite, endpoint ประวัติ</span></a>
-<a class="card-link" href="content/03_tool_calling.html"><span class="num">บทที่ 3</span><span class="t">LLM กับ Tool Calling</span><span class="d">ให้ AI "ขอเรียกฟังก์ชัน" แทนการเดา</span></a>
-<a class="card-link" href="content/04_agent_loop.html"><span class="num">บทที่ 4</span><span class="t">Agent Loop</span><span class="d">วนคิด-ทำ-ดูผล, ความจำ, โหมดสำรอง</span></a>
-<a class="card-link" href="content/05_voice.html"><span class="num">บทที่ 5</span><span class="t">เสียงภาษาไทย</span><span class="d">Whisper ถอดเสียง, edge-tts พูด</span></a>
-<a class="card-link" href="content/06_rules.html"><span class="num">บทที่ 6</span><span class="t">กฎอัตโนมัติ</span><span class="d">edge trigger และ hysteresis</span></a>
-<a class="card-link" href="content/07_run_demo.html"><span class="num">บทที่ 7</span><span class="t">รันทั้งระบบ</span><span class="d">Docker Compose + บอร์ดจริง/จำลอง</span></a>
-<a class="card-link" href="content/08_evaluate.html"><span class="num">บทที่ 8</span><span class="t">วัดผล AI</span><span class="d">unit test + ชุดทดสอบโมเดล</span></a>
-<a class="card-link" href="content/09_colab.html"><span class="num">บทที่ 9</span><span class="t">รัน LLM บน Colab</span><span class="d">ไม่มี GPU ก็ใช้โมเดลใหญ่ได้</span></a>
-<a class="card-link" href="content/10_safety.html"><span class="num">บทที่ 10</span><span class="t">ความปลอดภัย</span><span class="d">secrets, allowlist, prompt injection</span></a>
-<a class="card-link" href="content/ai_workflow.html"><span class="num">ภาคผนวก</span><span class="t">พัฒนาโปรเจกต์นี้ด้วย AI</span><span class="d">flow การสั่งงานและตรวจงาน AI</span></a>
-:::
+| บท | เรื่อง | เนื้อหา |
+|---|---|---|
+| 0 | [เตรียมเครื่อง](content/00_setup.qmd) | Docker, Ollama, PlatformIO, token ของบอท Telegram |
+| 1 | [บอร์ด Cucumber กับ MQTT สองทาง](content/01_board.qmd) | ส่งค่าเซ็นเซอร์ รับคำสั่ง และตอบ ack |
+| 2 | [เก็บข้อมูลและ REST API](content/02_backend.qmd) | collector, SQLite, endpoint ข้อมูลย้อนหลัง |
+| 3 | [LLM กับ tool calling](content/03_tool_calling.qmd) | ให้โมเดลขอเรียกฟังก์ชันแทนการเดาตัวเลข |
+| 4 | [Agent loop](content/04_agent_loop.qmd) | วนเรียก tool จนได้คำตอบ ความจำ และโหมดสำรอง |
+| 5 | [เสียงภาษาไทย](content/05_voice.qmd) | Whisper ถอดเสียง, edge-tts พูด |
+| 6 | [กฎอัตโนมัติ](content/06_rules.qmd) | edge trigger และ hysteresis |
+| 7 | [รันทั้งระบบ](content/07_run_demo.qmd) | Docker Compose กับบอร์ดจริงหรือบอร์ดจำลอง |
+| 8 | [วัดผล AI](content/08_evaluate.qmd) | unit test และชุดทดสอบโมเดล |
+| 9 | [รัน LLM บน Colab](content/09_colab.qmd) | ใช้โมเดลที่ใหญ่ขึ้นเมื่อเครื่องไม่มี GPU |
+| 10 | [ความปลอดภัย](content/10_safety.qmd) | secrets, allowlist, prompt injection |
 
 ## สิ่งที่ต้องมี
 
-| | จำเป็น | หมายเหตุ |
+| | จำเป็นไหม | หมายเหตุ |
 |---|---|---|
-| บอร์ด Cucumber RIS (ESP32-S2) + สาย USB-C | ไม่จำเป็นในช่วงแรก | มี **บอร์ดจำลอง** (`simulate_sensors.py`) ใช้แทนได้ทุกบท |
-| PC Windows/macOS/Linux, RAM ≥ 8 GB | ✅ | มี GPU NVIDIA ≥ 4 GB จะตอบเร็วขึ้นมาก |
-| Docker Desktop, Python 3.11, Git | ✅ | |
-| Ollama | ✅ (หรือใช้ Colab) | |
-| บัญชี Telegram | ✅ | สร้างบอทกับ @BotFather |
+| บอร์ด Cucumber RIS (ESP32-S2) + สาย USB-C | ยังไม่ต้องในช่วงแรก | ใช้บอร์ดจำลอง (`simulate_sensors.py`) แทนได้ทุกบท |
+| PC Windows/macOS/Linux, RAM ≥ 8 GB | จำเป็น | ถ้ามี GPU NVIDIA ≥ 4 GB จะตอบเร็วขึ้นมาก |
+| Docker Desktop, Python 3.11, Git | จำเป็น | |
+| Ollama | จำเป็น (หรือใช้ Colab แทน) | |
+| บัญชี Telegram | จำเป็น | สร้างบอทกับ @BotFather |
 
-::: {.callout-tip}
-## เริ่มเร็วที่สุด (ไม่ต้องมีบอร์ด)
+## ลองรันโดยไม่ต้องมีบอร์ด
+
 ```bash
 git clone {{< var repo >}}.git && cd Jarvis-AIoT
 cp .env.example .env            # ใส่ TELEGRAM_BOT_TOKEN
@@ -109,5 +100,5 @@ ollama pull {{< var model >}}
 docker compose up -d --build
 python backend/tests/simulate_sensors.py --hot   # บอร์ดจำลองที่ร้อนขึ้นเรื่อย ๆ
 ```
-จากนั้นเปิด Telegram แล้วพิมพ์ "ห้องร้อนไหม" กับบอทของคุณ รายละเอียดอยู่ใน [บทที่ 7](content/07_run_demo.qmd)
-:::
+
+จากนั้นพิมพ์ "ห้องร้อนไหม" หาบอทของคุณใน Telegram ขั้นตอนเต็มอยู่ใน[บทที่ 7](content/07_run_demo.qmd)
